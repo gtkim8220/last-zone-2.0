@@ -1,3 +1,5 @@
+/* 2.0: 눈높이(1.6m)와 탈것 배율 */
+var EYE=37,PSC={car:1.45,tank:1.8,jet:1.9,liner:2,cont:1.5};
 const $=id=>document.getElementById(id),cv=$('c'),W=1600,R=Math.random;
 const GUNS={p:['M1911 권총',14,.4,1,.03,0,.5,8],u:['MP5 기관단총',8,.07,1,.08,8,.4,30],r:['AK-47 소총',13,.12,1,.07,15,.6,30],m:['M4A1 소총',11,.09,1,.05,18,.65,30],k:['K2 소총',12,.085,1,.045,16,.65,30],d:['데저트 이글',38,.5,1,.035,0,.55,7],s:['M870 산탄총',9,.85,7,.2,15,.25,6],g:['M249 기관총',10,.075,1,.1,30,.6,100],n:['AWM 저격총',70,1.4,1,0,25,1.1,5]};
 const GSND={p:[.16,1800],u:[.09,2600],r:[.18,1300],m:[.13,2100],k:[.14,1900],d:[.24,1000],s:[.35,700],g:[.15,1500],n:[.5,900]};
@@ -256,7 +258,7 @@ const WALLS=[];for(const H of HOUSES){const sg=(a,b,c,d)=>{const p=hw(H,a,b),q=h
  H.out=hw(H,0,120);H.inn=hw(H,0,80);H.door=hw(H,0,100);H.cn=[[-124,-124],[124,-124],[-124,124],[124,124]].map(([a,b])=>hw(H,a,b));
  H.rm=[-50,50].map(x=>({x,out:hw(H,x,18),inn:hw(H,x,-18)}))}
 // ===== 아파트 (맵 한가운데, 4층 + 옥상, 계단으로 올라가요) =====
-const FH=50,NF=4,AP={k:8,ap:true,x:800,y:800,r:0,c:1,s:0,hx:130,hz:50};
+const FH=62,NF=4,/* 2.0: 층 높이 2.2m→2.7m (원래 50) */AP={k:8,ap:true,x:800,y:800,r:0,c:1,s:0,hx:130,hz:50};
 {const H=AP,sg=(a,b,c,d,mz,rad)=>{const p=hw(H,a,b),q=hw(H,c,d),w=[p.x,p.y,q.x,q.y,H,mz,rad];WALLS.push(w);return w};
  sg(-130,-50,130,-50);sg(-130,-50,-130,50);sg(130,-50,130,50);sg(-130,50,-20,50);sg(20,50,130,50);H.seg=sg(-20,50,20,50);H.open=false;sg(-20,50,20,50,20);
  for(const x of[-30,30]){sg(x,-50,x,-15,null,8);sg(x,15,x,50,null,8)}sg(0,-20,0,15,null,5);sg(-15,-50,-15,15,null,5);sg(15,-50,15,15,null,5);
@@ -289,13 +291,13 @@ const inAir=(p,m=0)=>p.x>1520-m&&p.x<2670+m&&p.y>540-m&&p.y<960+m||p.x>-1190-m&&
 function roadD(p,q){if(q.bx==null){q.bx=Math.min(q.x0,q.x1);q.BX=Math.max(q.x0,q.x1);q.by=Math.min(q.y0,q.y1);q.BY=Math.max(q.y0,q.y1)}if(p.x<q.bx-150||p.x>q.BX+150||p.y<q.by-150||p.y>q.BY+150)return 999;const dx=q.x1-q.x0,dy=q.y1-q.y0,t=Math.max(0,Math.min(1,((p.x-q.x0)*dx+(p.y-q.y0)*dy)/(dx*dx+dy*dy)));return Math.hypot(p.x-q.x0-dx*t,p.y-q.y0-dy*t)}
 function onRoad(p,m=0){const r=Math.hypot(p.x-800,p.y-800);return Math.abs(r-RD.ri)<RD.wi+RD.sw+m||Math.abs(r-RD.ro)<RD.wo+RD.so+m||RD.K.some(q=>roadD(p,q)<RD.wi+RD.sw+m)||inAir(p,m)||RD.ST.some(q=>Math.hypot(p.x-q.x,p.y-q.y)<24+m)}
 for(let i=obs.length-1;i>=0;i--){const o=obs[i];if(o.k==='house'||onRoad(o,o.r)||HOUSES.some(H=>dist(o,H)<160)||(Math.abs(o.x-800)<190&&Math.abs(o.y-800)<170))obs.splice(i,1)}
-const props=[];[['tank',5,58,21,3],['jet',3,60,18,3],['cont',8,66,17,4],['wall',10,60,11,5],['barrel',12,0,14,1],['car',8,24,17,2],['stack',10,0,18,1]].forEach(([k,num,len,r,n],t)=>{for(let j=0;j<num;j++){const s=t*40+j,x=130+h(s+700)*1340,y=130+h(s+900)*1340,a=h(s+1100)<.5?0:1.5708;const p={k,x,y,a,home:[x,y,a],cols:[]};props.push(p);for(let i=0;i<n;i++){const d=n>1?len*(i/(n-1)-.5):0,o={x:x+Math.cos(a)*d,y:y+Math.sin(a)*d,r,R:r,d,k:'hid'};obs.push(o);p.cols.push(o)}}});
-for(const p of props)for(let n=0;n<40;n++){const bad=HOUSES.some(H=>Math.hypot(p.x-H.x,p.y-H.y)<185)||Math.hypot(p.x-800,p.y-800)<210,rd=p.k!=='car'&&onRoad(p,{tank:42,jet:44,cont:46,wall:42}[p.k]||14);if(!bad&&!rd)break;if(bad){p.x+=90;p.y+=50}else{p.x+=23;p.y+=13}if(p.x>1520)p.x-=1300;if(p.y>1520)p.y-=1300;p.home[0]=p.x;p.home[1]=p.y}
-{const x=2250,y=735,a=Math.PI/2,p={k:'jet',liner:1,x,y,a,home:[x,y,a],cols:[]};props.push(p);for(let i=0;i<5;i++){const d=110*(i/4-.5),o={x:x+Math.cos(a)*d,y:y+Math.sin(a)*d,r:15,R:15,d,k:'hid'};obs.push(o);p.cols.push(o)}}
+const props=[];[['tank',5,58,21,3],['jet',3,60,18,3],['cont',8,66,17,4],['wall',10,60,11,5],['barrel',12,0,14,1],['car',8,24,17,2],['stack',10,0,18,1]].forEach(([k,num,len,r,n],t)=>{const ps=PSC[k]||1;len*=ps;r*=k==='cont'?1.6:ps;for(let j=0;j<num;j++){const s=t*40+j,x=130+h(s+700)*1340,y=130+h(s+900)*1340,a=h(s+1100)<.5?0:1.5708;const p={k,x,y,a,home:[x,y,a],cols:[]};props.push(p);for(let i=0;i<n;i++){const d=n>1?len*(i/(n-1)-.5):0,o={x:x+Math.cos(a)*d,y:y+Math.sin(a)*d,r,R:r,d,k:'hid'};obs.push(o);p.cols.push(o)}}});
+for(const p of props)for(let n=0;n<40;n++){const bad=HOUSES.some(H=>Math.hypot(p.x-H.x,p.y-H.y)<185)||Math.hypot(p.x-800,p.y-800)<210,rd=p.k!=='car'&&onRoad(p,({tank:42,jet:44,cont:46,wall:42}[p.k]||14)*(PSC[p.k]||1));if(!bad&&!rd)break;if(bad){p.x+=90;p.y+=50}else{p.x+=23;p.y+=13}if(p.x>1520)p.x-=1300;if(p.y>1520)p.y-=1300;p.home[0]=p.x;p.home[1]=p.y}
+{const x=2250,y=735,a=Math.PI/2,p={k:'jet',liner:1,x,y,a,home:[x,y,a],cols:[]};props.push(p);for(let i=0;i<5;i++){const d=110*PSC.liner*(i/4-.5),o={x:x+Math.cos(a)*d,y:y+Math.sin(a)*d,r:15*PSC.liner,R:15*PSC.liner,d,k:'hid'};obs.push(o);p.cols.push(o)}}
 function park(p,x,y,a,on,up=0){p.x=x;p.y=y;p.a=a;for(const o of p.cols){o.x=x+Math.cos(a)*o.d;o.y=y+Math.sin(a)*o.d;o.r=on?0:o.R}p.u.position.set(x,up,y);p.u.rotation.y=-a}
 function ride(){if(mode!=='ai'&&mode!=='pvp')return;if(me.ride)return;const v=me.veh;
- if(v){park(v,me.x,me.y,me.a,false);me.veh=null;me.z=me.vz=0;me.x-=Math.sin(me.a)*45;me.y+=Math.cos(me.a)*45;return}
- let p=null;for(const q of props)if((q.k==='tank'||q.k==='jet'||q.k==='car')&&!q.off&&!q.remote&&!(q.vxT>T)&&dist(me,q)<85&&(!p||dist(me,q)<dist(me,p)))p=q;if(!p)return;if(akMe()&&(p.k==='car'||p.k==='jet')){me.msg='🚫 ak는 비행기와 자동차를 탈 수 없어요!';me.msgT=T;tone(220,.15,.15,0,'square');tone(160,.15,.2,.12,'square');return}me.veh=p;me.x=p.x;me.y=p.y;me.a=p.a;me.fuel=p.liner?90:20;if(p.liner){me.msg='✈ 여객기 탑승! 하늘을 날아요 (90초)';me.msgT=T}if(p.k==='car'&&era!=='mid'){me.msg=`🏎 ${SCN[p.sc]} 탑승!`;me.msgT=T}if(p.k==='car'&&era==='mid'){tone(620,.2,.25,0,'sawtooth');tone(480,.18,.35,.22,'sawtooth')}else if(p.k==='car'){tone(120,.25,.25,0,'sawtooth');tone(180,.2,.4,.2,'sawtooth')}else tone(70,.3,.8,0,'sawtooth');if(p.my)myvBoard(p)}
+ if(v){park(v,me.x,me.y,me.a,false);me.veh=null;me.z=me.vz=0;const off=45*(v.liner?PSC.liner:PSC[v.k]||1);me.x-=Math.sin(me.a)*off;me.y+=Math.cos(me.a)*off;return}
+ let p=null;for(const q of props)if((q.k==='tank'||q.k==='jet'||q.k==='car')&&!q.off&&!q.remote&&!(q.vxT>T)&&dist(me,q)<85*(q.liner?PSC.liner:PSC[q.k]||1)&&(!p||dist(me,q)<dist(me,p)))p=q;if(!p)return;if(akMe()&&(p.k==='car'||p.k==='jet')){me.msg='🚫 ak는 비행기와 자동차를 탈 수 없어요!';me.msgT=T;tone(220,.15,.15,0,'square');tone(160,.15,.2,.12,'square');return}me.veh=p;me.x=p.x;me.y=p.y;me.a=p.a;me.fuel=p.liner?90:20;if(p.liner){me.msg='✈ 여객기 탑승! 하늘을 날아요 (90초)';me.msgT=T}if(p.k==='car'&&era!=='mid'){me.msg=`🏎 ${SCN[p.sc]} 탑승!`;me.msgT=T}if(p.k==='car'&&era==='mid'){tone(620,.2,.25,0,'sawtooth');tone(480,.18,.35,.22,'sawtooth')}else if(p.k==='car'){tone(120,.25,.25,0,'sawtooth');tone(180,.2,.4,.2,'sawtooth')}else tone(70,.3,.8,0,'sawtooth');if(p.my)myvBoard(p)}
 function cannon(jet){let d=jet?160:115;if(!jet)while(d<380){const q={x:me.x+Math.cos(me.a)*d,y:me.y+Math.sin(me.a)*d};if(foes.some(f=>!f.dead&&dist(f,q)<30)||obs.some(o=>dist(o,q)<o.r))break;d+=10}
  const e={k:'gr',x:me.x+Math.cos(me.a)*d|0,y:me.y+Math.sin(me.a)*d|0};bombs.push({...e,t:jet?.6:.15,mine:true,z:jet?0:me.z});send({...e});hiss(.5,.4,600)}
 function solid(f){wfSolid(f);for(const o of obs){if(!zok(o,f.z))continue;const d=dist(f,o),m=o.r+12;if(o.r&&d<m&&d){f.x=o.x+(f.x-o.x)/d*m;f.y=o.y+(f.y-o.y)/d*m}}
@@ -688,7 +690,7 @@ function myvModel(kind,c){const u=new V.Group(),body=M(c.col,{metalness:.55,roug
  u.traverse(m=>{if(m.isMesh)m.castShadow=true});return u}
 // 탈것을 props에 넣어 원래 타기(E) 그대로 써요
 const MYV={};let myvInit=false,myAP=null,myvBarK='',myvLast={x:0,y:0};
-function myvSetup(){if(myvInit)return;myvInit=true;for(const[kind,x,y]of[['car',3300,2440],['plane',3640,2440]]){const u=new V.Group();u.position.set(x,0,y);u.rotation.y=Math.PI/2;sc.add(u);const cols=[0,1].map(i=>{const d=(i-.5)*20,o={x,y:y+d,r:14,R:14,d,k:'hid'};obs.push(o);return o});
+function myvSetup(){if(myvInit)return;myvInit=true;for(const[kind,x,y]of[['car',3300,2440],['plane',3640,2440]]){const u=new V.Group();u.position.set(x,0,y);u.rotation.y=Math.PI/2;sc.add(u);const cs=kind==='car'?PSC.car:1;if(kind==='car')u.scale.setScalar(cs);/* 2.0: 내 차도 실제 크기로 */const cols=[0,1].map(i=>{const d=(i-.5)*20*cs,o={x,y:y+d,r:14*cs,R:14*cs,d,k:'hid'};obs.push(o);return o});
   const p={k:kind==='car'?'car':'jet',my:kind,x,y,a:Math.PI/2,home:[x,y,Math.PI/2],cols,u,sc:0,ver:''};props.push(p);MYV[kind]=p;park(p,x,y,Math.PI/2,false)}}
 function myE(k){return myvD().en[k]??100}
 function myvSp(v){const c=myCfg(v.my);let s=v.my==='car'?2.4:2.0;s*={eng0:1,eng1:1.3,eng2:1.65,eng3:1.2,eng4:2}[c.eng]*{whl0:1,whl1:1.15,whl2:1.05,whl3:1.1,whl4:1.2}[c.whl];if(v.fly)s*={wng2:1.15,wng4:1.2}[c.wng]||1;if(myAP&&c.ap==='ap2')s*=1.2;if(v.my==='plane'&&!v.fly)s*=.45;if(myE(v.my)<=0)s*=.4;return s}
@@ -5476,15 +5478,15 @@ function buildApt(H){const g=new V.Group();g.position.set(H.x,0,H.y);g.rotation.
  for(const x of[-30,30]){b(3,TOP,35,IN,x,TOP/2,-32.5);b(3,TOP,35,IN,x,TOP/2,32.5);for(let L=0;L<NF;L++){b(3,FH-42,30,IN,x,L*FH+42+(FH-42)/2,0);for(const z of[-15,15])b(3.6,42,1.6,C('#4a3522'),x,L*FH+21,z)}}
  b(2,TOP,35,IN,0,TOP/2,-2.5);
  // 계단 (층마다 꺾어 올라가요)
- for(let L=0;L<NF;L++){const bs=L*FH;for(let i=0;i<10;i++){b(15,3,3.6,stp,-7.5,bs+2.5*(i+1)-1.5,15-(i+.5)*3.5);b(15,3,3.6,stp,7.5,bs+25+2.5*(i+1)-1.5,-20+(i+.5)*3.5)}b(30,3,30,stp,0,bs+23.5,-35);
-  {const th=Math.atan2(25,35),ln=Math.hypot(25,35),sof=C('#a39d92'),str=C('#8d877c'),hr=C('#3c3f44',{metalness:.6,roughness:.4});
-   for(const[x,zc,yc,rx]of[[-7.5,-2.5,bs+12.5,th],[7.5,-2.5,bs+37.5,-th]]){
-    if(L===0&&x<0){for(let i=0;i<10;i++){const t=2.5*(i+1);b(15,t,3.6,stp,-7.5,t/2,15-(i+.5)*3.5)}}
-    else if(L===0){b(30,bs+25,30,stp,0,(bs+25)/2,-35);for(let i=0;i<10;i++){const t=25+2.5*(i+1);b(15,t,3.6,stp,7.5,t/2,-20+(i+.5)*3.5)}}
+ for(let L=0;L<NF;L++){const bs=L*FH;for(let i=0;i<10;i++){b(15,3,3.6,stp,-7.5,bs+FH/20*(i+1)-1.5,15-(i+.5)*3.5);b(15,3,3.6,stp,7.5,bs+FH/2+FH/20*(i+1)-1.5,-20+(i+.5)*3.5)}b(30,3,30,stp,0,bs+FH/2-1.5,-35);
+  {const th=Math.atan2(FH/2,35),ln=Math.hypot(FH/2,35),sof=C('#a39d92'),str=C('#8d877c'),hr=C('#3c3f44',{metalness:.6,roughness:.4});
+   for(const[x,zc,yc,rx]of[[-7.5,-2.5,bs+FH/4,th],[7.5,-2.5,bs+FH*3/4,-th]]){
+    if(L===0&&x<0){for(let i=0;i<10;i++){const t=FH/20*(i+1);b(15,t,3.6,stp,-7.5,t/2,15-(i+.5)*3.5)}}
+    else if(L===0){b(30,bs+FH/2,30,stp,0,(bs+FH/2)/2,-35);for(let i=0;i<10;i++){const t=FH/2+FH/20*(i+1);b(15,t,3.6,stp,7.5,t/2,-20+(i+.5)*3.5)}}
     else{const pl=b(15,2,ln,sof,x,yc-2.6,zc);pl.rotation.x=rx}
     const sx=x<0?-15.6:15.6,sd=b(1.2,6,ln,str,sx,yc-1,zc);sd.rotation.x=rx;const rl=b(.9,.9,ln,hr,sx,yc+12,zc);rl.rotation.x=rx}
-   if(L>0){b(30,2,30,sof,0,bs+21,-35)}for(const sx of[-15.6,15.6]){b(.9,.9,30,hr,sx,bs+37,-35);for(const z of[-45,-27])add(g,cyl(.4,.4,12,6),hr,sx,bs+31,z)}}
-  const rl=C('#3c3f44',{metalness:.6,roughness:.4});for(let i=0;i<4;i++){const zA=12-i*10,zB=-17+i*10;add(g,cyl(.4,.4,12,6),rl,-15.5,bs+25*(15-zA)/35+6,zA);add(g,cyl(.4,.4,12,6),rl,15.5,bs+25+25*(zB+20)/35+6,zB)}}
+   if(L>0){b(30,2,30,sof,0,bs+FH/2-4,-35)}for(const sx of[-15.6,15.6]){b(.9,.9,30,hr,sx,bs+FH/2+12,-35);for(const z of[-45,-27])add(g,cyl(.4,.4,12,6),hr,sx,bs+FH/2+6,z)}}
+  const rl=C('#3c3f44',{metalness:.6,roughness:.4});for(let i=0;i<4;i++){const zA=12-i*10,zB=-17+i*10;add(g,cyl(.4,.4,12,6),rl,-15.5,bs+FH/2*(15-zA)/35+6,zA);add(g,cyl(.4,.4,12,6),rl,15.5,bs+FH/2+FH/2*(zB+20)/35+6,zB)}}
  // 1층 로비 바닥, 우편함, 화분
  b(60,.6,100,M('#fff',{map:tileTex('#d8d2c6','#bdb5a6',6),roughness:.35}),0,.3,0);b(1.2,14,24,C('#8d939a',{metalness:.5}),-28.2,22,32);for(const x of[-22,22]){cy0(g,x,44)}
  // 집 8가구 (층마다 2집, 모두 다른 방)
@@ -6616,8 +6618,8 @@ function jet(){const u=new V.Group(),body=new V.MeshPhysicalMaterial({color:'#8d
  return u}
 for(const p of props){const u=new V.Group();u.position.set(p.x,0,p.y);u.rotation.y=-p.a;sc.add(u);p.u=u;
  if(p.k==='tank'){for(const z of[-17,17]){add(u,box(78,15,11),dark,0,8,z);for(let i=-3;i<4;i+=2)add(u,cyl(6,6,13),steel,i*10,7,z).rotation.x=1.5708}add(u,box(70,16,28),army,0,20,0);add(u,cyl(15,19,14,8),army,-6,35,0);add(u,cyl(2.5,2.5,52),army,30,36,0).rotation.z=1.5708}
- else if(p.k==='jet'&&p.liner){u.add(liner());u.scale.setScalar(1.8)}
- else if(p.k==='jet'){const j=jet();j.position.y=17;u.add(j);for(const z of[-14,14]){add(u,cyl(1,1,12),steel,-6,8,z);add(u,cyl(3,3,2.4),dark,-6,3,z).rotation.x=1.5708}add(u,cyl(.8,.8,12),steel,24,8,0);add(u,cyl(2.4,2.4,2,16),dark,24,2.4,0).rotation.x=1.5708;u.scale.setScalar(2)}
+ else if(p.k==='jet'&&p.liner){u.add(liner());u.scale.setScalar(1.8*PSC.liner)}
+ else if(p.k==='jet'){const j=jet();j.position.y=17;u.add(j);for(const z of[-14,14]){add(u,cyl(1,1,12),steel,-6,8,z);add(u,cyl(3,3,2.4),dark,-6,3,z).rotation.x=1.5708}add(u,cyl(.8,.8,12),steel,24,8,0);add(u,cyl(2.4,2.4,2,16),dark,24,2.4,0).rotation.x=1.5708;u.scale.setScalar(2*PSC.jet)}
  else if(p.k==='cont'){const m=M(['#8c3b2e','#2e5b7a','#b98a2c'][p.x%3|0]);add(u,box(92,46,32),m,0,23,0);for(let i=-4;i<5;i++)add(u,box(3,42,34),m,i*10,23,0)}
  else if(p.k==='wall'){add(u,box(80,42,14),concrete,0,21,0);add(u,box(84,8,24),concrete,0,4,0)}
  else if(p.k==='barrel')for(const[x,z]of[[-6,-5],[7,-3],[0,8]]){add(u,cyl(7,7,28),army,x,14,z);add(u,cyl(7.4,7.4,2),steel,x,22,z)}
@@ -6626,6 +6628,9 @@ for(const p of props){const u=new V.Group();u.position.set(p.x,0,p.y);u.rotation
    {const hm=aniModel('horse');for(const c of hm.children.slice())hg.add(c);hg.legs=hm.legs;hg.neck=hm.neck;hg.head=hm.head;hg.tail=hm.tail;hg.ani=hm.ani}
    add(hg,box(11,1.6,14),sd,0,31.6,0);add(hg,box(3,2.6,10),sd,-4.5,33,0);add(hg,box(2.4,2,8),sd,4.5,32.6,0);for(const z of[-7.2,7.2]){add(hg,box(.8,7,.5),M('#3b2a1e'),0,27.5,z);add(hg,box(2,.5,1.4),M('#9aa0a6',{metalness:.8,roughness:.3}),0,23.8,z)}}}
  else{for(const[x,y,z]of[[-9,10,0],[10,10,3],[0,30,1]])add(u,box(19,19,19),wood,x,y,z)}}
+// 2.0: 탈것·소품을 실제 크기에 가깝게 (사람 키 1.78m = 41 기준)
+for(const p of props){if(p.k==='tank')p.u.scale.setScalar(PSC.tank);else if(p.k==='car'&&p.u.car)p.u.car.scale.setScalar(PSC.car);else if(p.k==='cont')p.u.scale.set(1.5,1.3,1.75)}
+
 const planes=[jet(),jet()];for(const p of planes){p.scale.setScalar(4);sc.add(p)}
 const chunks=new Map();
 function drop(key){const c=chunks.get(key);sc.remove(c.g);for(let i=obs.length-1;i>=0;i--)if(obs[i].ch===key)obs.splice(i,1);crates=crates.filter(q=>q.ch!==key);chunks.delete(key)}
@@ -6672,7 +6677,7 @@ function loopBody(t){const dt=Math.max(0,Math.min(.05,(t-last)/1000));last=t;
   if(cv.width!==Math.floor(innerWidth*ren.getPixelRatio())||cv.height!==Math.floor(innerHeight*ren.getPixelRatio())){ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight}
   const fov=me.out&&me.gun==='n'?38:72;cam.fov=fov;cam.updateProjectionMatrix();
   const step1=Math.min(8,Math.hypot(me.x-px,me.y-py));px=me.x;py=me.y;walk+=step1*.13;const bob=step1>.1?Math.sin(walk):0;
-  {const cb=me.veh?.k==='car'?55:me.veh?.my==='plane'?100:0;cam.position.set(me.x-Math.cos(me.a)*cb,31+Math.abs(bob)*1.3+me.z+(cb?(cb>60?26:14):0),me.y-Math.sin(me.a)*cb);try{if(ckOn())ckCam()}catch(e){}}cam.rotation.set(me.p||0,-me.a-1.5708,0,'YXZ');disCam();try{camFx(dt)}catch(e){}
+  {const vk=me.veh?.k,cb=vk==='car'?55*PSC.car:me.veh?.my==='plane'?100:0;cam.position.set(me.x-Math.cos(me.a)*cb,EYE+Math.abs(bob)*1.3+me.z+(cb?(me.veh?.my==='plane'?26:14*PSC.car):0)+(vk==='tank'?31*(PSC.tank-1):vk==='jet'&&!me.veh.liner&&!me.veh.my?31*(PSC.jet-1):0),me.y-Math.sin(me.a)*cb);try{if(ckOn())ckCam()}catch(e){}}cam.rotation.set(me.p||0,-me.a-1.5708,0,'YXZ');disCam();try{camFx(dt)}catch(e){}
   const held=me.out?me.gun:'';if(held!==was){was=held;up=0}up=Math.min(1,up+dt*3.5);
   if(me.cd>prevCd)kick=1;prevCd=me.cd;kick=Math.max(0,kick-dt*9);
   for(const k in guns){const u=guns[k];u.visible=me.out&&!me.veh&&me.gun===k&&!(k[0]==='b'&&k[1]==='m'&&bmOut());const rp=me.rl>0?1-me.rl/1.8:0,rs=Math.sin(Math.min(1,rp*4,(1-rp)*4)*1.5708);
