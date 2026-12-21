@@ -55,6 +55,7 @@ class LZRenderer extends T.WebGLRenderer {
     // 큰 장면(게임 월드)을 그릴 때마다 움직이지 않는 물체를 찾아 고정해요.
     this.render = function (scene, camera) {
       if (LZ_STATE.freeze && scene && scene.children.length > 40) Freeze.step(scene, performance.now());
+      if (scene && scene.children.length > 40 && camera) Chars.state.cam = camera.position;
       return r0.call(this, scene, camera);
     };
     for (const k of ['render', 'compile']) {
@@ -103,4 +104,4 @@ document.body.appendChild(s);
 Quality.mountUI();
 // 화질 '낮음'에서는 가벼운 원래 모양을 써요
 Object.defineProperty(Chars.state, 'enabled', { get: () => Quality.name !== 'low' });
-Chars.load();
+// 병사 모델은 처음 쓸 때 받아요 (characters.js attach)

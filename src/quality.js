@@ -22,15 +22,15 @@ const KEY = 'lz-quality';
 export function createQuality(state) {
   let name = localStorage.getItem(KEY);
   if (!PRESETS[name]) name = (navigator.hardwareConcurrency || 4) <= 4 || /Mobi|Android|iPad|iPhone/.test(navigator.userAgent) ? 'low' : 'mid';
-  let lastScene = null;
+  let lastScene = null, setPR0 = null;
   let ren = null, composer = null, renderPass = null, bloom = null, inComposer = false;
   const preset = () => PRESETS[name];
 
   function apply() {
     state.env = preset().env;
     if (!ren) return;
-    // 해상도 배율 상한을 바로 적용 (게임의 자동 조절은 이 상한 안에서 움직여요)
-    ren.setPixelRatio(ren.getPixelRatio());
+    // 해상도 배율을 이 화질의 기본값으로 (낮음 → 높음으로 바꿀 때 다시 올라가게). 게임의 자동 조절은 이 상한 안에서 움직여요
+    if (setPR0) setPR0(Math.min(window.devicePixelRatio || 1, preset().maxDpr));
     if (!preset().post && composer) { composer.dispose(); composer = null; }
     // 환경 반사·그림자 설정이 바뀌면 재질을 새로 고쳐요 (최신 three 에서 값이 안 바뀌는 경우가 있어서)
     if (lastScene) lastScene.traverse(o => { const m = o.material; if (m) for (const x of [].concat(m)) x.needsUpdate = true; });
@@ -57,7 +57,7 @@ export function createQuality(state) {
   // 렌더러가 만들어질 때 불러요 (vendor.js 의 LZRenderer 에서)
   function attach(r, renderFn) {
     ren = r;
-    const setPR = r.setPixelRatio.bind(r);
+    const setPR = r.setPixelRatio.bind(r); setPR0 = setPR;
     r.setPixelRatio = (v) => setPR(Math.min(v, preset().maxDpr));
     // 낮음: 그림자 갱신을 멈춰요 (게임이 매 프레임 needsUpdate 를 켜도 무시)
     // 낮음: 그림자를 20번에 한 번만 다시 그려요 (게임이 매 프레임 needsUpdate 를 켜도)

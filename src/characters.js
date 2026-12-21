@@ -26,7 +26,7 @@ const clips = {};
 const active = new Set();
 const _v = new T.Vector3(), _w = new T.Vector3(), _m = new T.Matrix4(), _q = new T.Quaternion();
 
-export const state = { enabled: true, count: 0 };
+export const state = { enabled: true, count: 0, cam: null };
 
 export function load() {
   if (loading) return loading;
@@ -51,6 +51,7 @@ export function load() {
 }
 
 function attach(u) {
+  if (!gltf && !failed) { load(); return false; } // 처음 필요할 때 받아요 (화질 '낮음'이면 받지 않음)
   if (!gltf || failed || u.__gl || u.__glNo || active.size >= MAX_ACTIVE) return false;
   const model = SkeletonUtils.clone(gltf.scene);
   model.scale.setScalar(SCALE);
@@ -89,7 +90,16 @@ export function detach(u) {
   g.mixer.stopAllAction(); u.__gl = null; active.delete(u); state.count = active.size;
 }
 
-function dtOf(g) { const now = performance.now(), dt = Math.min(0.1, (now - g.t) / 1000); g.t = now; return dt; }
+function dtOf(g) { const now = performance.now(), dt = Math.min(0.25, (now - g.t) / 1000); g.t = now; return dt; }
+
+// 멀리 있는 병사는 애니메이션을 덜 자주 계산해요 (가까우면 매 프레임, 300 넘으면 2프레임, 700 넘으면 4프레임마다)
+function skip(u, g) {
+  const c = state.cam; if (!c) return false;
+  const e = u.matrixWorld.elements, d = Math.hypot(e[12] - c.x, e[14] - c.z);
+  const every = d < 300 ? 1 : d < 700 ? 2 : 4;
+  g.n = (g.n || 0) + 1;
+  return g.n % every !== 0;
+}
 
 function fitGun(u, g) {
   if (!g.holder) return;
@@ -110,7 +120,9 @@ function fitGun(u, g) {
 export function anim(u, sp, opt) {
   if (!state.enabled) { if (u.__gl) detach(u); return false; }
   if (!u.__gl && !attach(u)) return false;
-  const g = u.__gl, dt = dtOf(g);
+  const g = u.__gl;
+  if (!g.dead && skip(u, g)) return true;
+  const dt = dtOf(g);
   if (g.dead) { g.dead = false; g.A.death && g.A.death.stop(); for (const n of ['idle', 'walk', 'run']) g.A[n] && g.A[n].play(); g.A.aimU && g.A.aimU.play(); }
   g.sp += ((sp || 0) - g.sp) * Math.min(1, dt * 8);
   const s = opt && opt.sit ? 0 : g.sp;

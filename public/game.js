@@ -2877,7 +2877,7 @@ function fpDoorStep(dt){if(!FPD){fpDown=Math.max(0,fpDown-dt*4);return}const D=F
   h.position.set(x,y,z);h.rotation.set(.15,0,-.35);setCurl(h.hand,c,c*.8);if(!D.hit&&t>=.34){D.hit=true;D.cb&&D.cb()}}
  if(t>=D.L){h.visible=false;FPD=null}}
 // ---------- 🧍 모션: 걷기·뛰기·숨쉬기·둘러보기·눈 깜빡이기·점프·앉기 ----------
-function humAnim(o,sp,opt){if(window.LZ3D&&LZ3D.chars&&LZ3D.chars.anim(o,sp,opt))return{bob:0,lean:0,blink:0};/* 2.0: 사실적인 모델 */const d=o.userData,now=performance.now();let dt=d.lt?(now-d.lt)/1000:.016;d.lt=now;dt=Math.min(.06,Math.max(0,dt));
+function humAnim(o,sp,opt){if(window.LZ3D&&LZ3D.chars){if(era==='mid'){if(o.__gl)LZ3D.chars.detach(o)}/* 2.0: 중세는 원래 모양 */else if(LZ3D.chars.anim(o,sp,opt))return{bob:0,lean:0,blink:0}}/* 2.0: 사실적인 모델 */const d=o.userData,now=performance.now();let dt=d.lt?(now-d.lt)/1000:.016;d.lt=now;dt=Math.min(.06,Math.max(0,dt));
  if(!(sp>=0)||sp>420)sp=0;d.sp=(d.sp||0)+(sp-(d.sp||0))*Math.min(1,dt*8);sp=d.sp;
  const run=Math.min(1,Math.max(0,(sp-70)/70)),w=Math.min(1,sp/25);d.ph=(d.ph==null?R()*6:d.ph)+dt*sp*.12*(1-run*.2);d.t=(d.t==null?R()*9:d.t)+dt;
  const ph=d.ph,s=Math.sin(ph),c=Math.cos(ph),t=d.t,L=o.legs,A=o.arms,H=o.head,air=opt&&opt.air,sit=opt&&opt.sit;let bob=0,lean=0;
@@ -3027,7 +3027,7 @@ function humExtra(o,d,dt,t,w,A,H,blink,opt){if(!o.position)return;const cx=cam.p
  if(A&&w<.2&&!(opt&&opt.sit)&&o.idle&&o.idle.visible){if(!(d.wv>0)&&look&&cd<110&&t>(d.wvN||0)){d.wvN=t+14+R()*16;if(R()<.6)d.wv=2.2}
   if(d.wv>0){d.wv-=dt;const k=Math.max(0,Math.min(1,Math.min(d.wv,2.2-d.wv)*4)),a0=A[0];a0.S.rotation.z=a0.S.rotation.z*(1-k)+2.7*k;a0.S.rotation.x=a0.S.rotation.x*(1-k)-.35*k;a0.E.rotation.z=a0.E.rotation.z*(1-k)+.45*k;a0.E.rotation.x=Math.sin(t*10)*.55*k}else A[0].E.rotation.x=0}}
 // 쓰러질 때: 무릎이 먼저 꺾이고 → 뒤로 넘어가며 살짝 튕겨요
-function humDeath(o,ft){if(window.LZ3D&&LZ3D.chars&&LZ3D.chars.death(o))return{bob:0,lean:0,blink:0};/* 2.0 */const c=x=>x<0?0:x>1?1:x,u1=c(ft/.3),u2=c((ft-.2)/.55),e=1-Math.pow(1-u2,3),bn=u2>=1?0:Math.sin(u2*Math.PI)*.08*(u2>.7?1:0),L=o.legs,A=o.arms,H=o.head;
+function humDeath(o,ft){if(window.LZ3D&&LZ3D.chars&&era!=='mid'&&LZ3D.chars.death(o))return{bob:0,lean:0,blink:0};/* 2.0 */const c=x=>x<0?0:x>1?1:x,u1=c(ft/.3),u2=c((ft-.2)/.55),e=1-Math.pow(1-u2,3),bn=u2>=1?0:Math.sin(u2*Math.PI)*.08*(u2>.7?1:0),L=o.legs,A=o.arms,H=o.head;
  L.forEach((g,k)=>{g.rotation.z=(.45-k*.2)*u1*(1-e)+.25*e*(k?-1:1)*.4;if(g.knee)g.knee.rotation.z=-1.3*u1*(1-e*.7)});
  if(A)A.forEach(a=>{a.S.rotation.z=.45*u1*(1-e)-.35*e;a.S.rotation.x=-a.s*(.25+.85*e);a.E.rotation.z=.6*(1-e)+.15});if(H){H.rotation.z=.45*e;H.rotation.y*=.9}
  if(o.eyes)for(const q of o.eyes)q.lid.rotation.z=-.6;return{bob:-5*u1*(1-e)+4*e,lean:-(1.52*e+bn)}}
@@ -3424,7 +3424,7 @@ function ckBuild(){const g=new V.Group(),dk=M('#1b1d21',{roughness:.7}),soft=M('
  g.traverse(o=>{o.__nm=true;o.__shc=1;o.castShadow=false});g.visible=false;return g}
 function ckOn(){const v=me&&me.veh;return!!(v&&v.k==='car'&&!v.my&&mode&&!CKV.ext&&v.u&&v.u.car&&v.u.car.visible)}
 // 카메라: 운전석 눈 위치
-var CKE=null;function ckCam(){if(!CKP||!CKP.parent||!CKP.visible)return;const u=CKP.parent.parent,th=u.rotation.y,c=Math.cos(th),sn=Math.sin(th),x=-5.2,z=-4.6;cam.position.set(u.position.x+x*c+z*sn,u.position.y+16.3,u.position.z-x*sn+z*c)}
+var CKE=null;function ckCam(){if(!CKP||!CKP.parent||!CKP.visible)return;const u=CKP.parent.parent,ks=CKP.parent.scale.x/* 2.0: 차 크기 배율 */,th=u.rotation.y,c=Math.cos(th),sn=Math.sin(th),x=-5.2*ks,z=-4.6*ks;cam.position.set(u.position.x+x*c+z*sn,u.position.y+16.3*ks,u.position.z-x*sn+z*c)}
 function ckStep(dt){const on=ckOn(),v=me&&me.veh;if(!CKV.bt){const b=document.createElement('button');b.id='ckBt';b.textContent='👁 시점';b.style.cssText='position:fixed;right:12px;top:120px;z-index:30;display:none';b.onclick=()=>{CKV.ext=!CKV.ext};document.body.appendChild(b);CKV.bt=b;
   addEventListener('keydown',e=>{if(e.code==='KeyV'&&me&&me.veh&&me.veh.k==='car'&&!e.repeat&&document.activeElement?.tagName!=='INPUT')CKV.ext=!CKV.ext})}
  CKV.bt.style.display=me&&me.veh&&me.veh.k==='car'&&!me.veh.my&&mode?'':'none';
@@ -6677,7 +6677,7 @@ function loopBody(t){const dt=Math.max(0,Math.min(.05,(t-last)/1000));last=t;
   if(cv.width!==Math.floor(innerWidth*ren.getPixelRatio())||cv.height!==Math.floor(innerHeight*ren.getPixelRatio())){ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight}
   const fov=me.out&&me.gun==='n'?38:72;cam.fov=fov;cam.updateProjectionMatrix();
   const step1=Math.min(8,Math.hypot(me.x-px,me.y-py));px=me.x;py=me.y;walk+=step1*.13;const bob=step1>.1?Math.sin(walk):0;
-  {const vk=me.veh?.k,cb=vk==='car'?55*PSC.car:me.veh?.my==='plane'?100:0;cam.position.set(me.x-Math.cos(me.a)*cb,EYE+Math.abs(bob)*1.3+me.z+(cb?(me.veh?.my==='plane'?26:14*PSC.car):0)+(vk==='tank'?31*(PSC.tank-1):vk==='jet'&&!me.veh.liner&&!me.veh.my?31*(PSC.jet-1):0),me.y-Math.sin(me.a)*cb);try{if(ckOn())ckCam()}catch(e){}}cam.rotation.set(me.p||0,-me.a-1.5708,0,'YXZ');disCam();try{camFx(dt)}catch(e){}
+  {const vk=me.veh?.k,cb=vk==='car'?55*PSC.car:me.veh?.my==='plane'?100:0;cam.position.set(me.x-Math.cos(me.a)*cb,EYE+Math.abs(bob)*1.3+me.z+(cb?(me.veh?.my==='plane'?26:14*PSC.car):0)+(vk==='tank'?31*PSC.tank-EYE:vk==='jet'&&!me.veh.liner&&!me.veh.my?31*PSC.jet-EYE:0)/* 2.0: 탑승 눈높이 = 원래 31 × 배율 */,me.y-Math.sin(me.a)*cb);try{if(ckOn())ckCam()}catch(e){}}cam.rotation.set(me.p||0,-me.a-1.5708,0,'YXZ');disCam();try{camFx(dt)}catch(e){}
   const held=me.out?me.gun:'';if(held!==was){was=held;up=0}up=Math.min(1,up+dt*3.5);
   if(me.cd>prevCd)kick=1;prevCd=me.cd;kick=Math.max(0,kick-dt*9);
   for(const k in guns){const u=guns[k];u.visible=me.out&&!me.veh&&me.gun===k&&!(k[0]==='b'&&k[1]==='m'&&bmOut());const rp=me.rl>0?1-me.rl/1.8:0,rs=Math.sin(Math.min(1,rp*4,(1-rp)*4)*1.5708);
