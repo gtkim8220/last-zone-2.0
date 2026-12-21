@@ -13,6 +13,7 @@ import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import * as Freeze from './freeze.js';
+import { createQuality } from './quality.js';
 
 // 1) 색: r128 은 '#ff0000' 같은 색을 그대로 썼어요. 최신 판은 자동으로 바꾸므로 끕니다.
 //    (게임 코드가 필요한 곳에서 직접 convertSRGBToLinear() 를 불러요)
@@ -62,8 +63,11 @@ class LZRenderer extends T.WebGLRenderer {
         try { return f.apply(this, a); } finally { rendering = was; }
       };
     }
+    // 화질 설정(해상도 상한, 그림자, 후처리)
+    this.render = Quality.attach(this, this.render);
   }
 }
+const Quality = createQuality(LZ_STATE);
 
 // 4) 환경광(scene.environment): r128 에서는 게임이 만든 환경 맵이 실제로는 빛을 주지 않았고(검은 맵),
 //    조명 숫자도 그 상태에 맞춰져 있어요. 최신 판에서는 제대로 동작해서 모든 표면이 하늘색으로 날아가요.
@@ -83,7 +87,7 @@ Object.defineProperty(T.Scene.prototype, 'environmentIntensity', {
 const LZ = {
   GLTFLoader, MeshoptDecoder, SkeletonUtils, mergeGeometries,
   EffectComposer, RenderPass, UnrealBloomPass, GTAOPass, SMAAPass, OutputPass, RoomEnvironment,
-  Freeze, get freeze() { return LZ_STATE.freeze; }, set freeze(v) { LZ_STATE.freeze = !!v; },
+  Freeze, Quality, get freeze() { return LZ_STATE.freeze; }, set freeze(v) { LZ_STATE.freeze = !!v; },
   get env() { return LZ_STATE.env; }, set env(v) { LZ_STATE.env = +v || 0; },
 };
 
@@ -95,3 +99,4 @@ const s = document.createElement('script');
 s.src = (import.meta.env.BASE_URL || '/') + 'game.js';
 s.async = false;
 document.body.appendChild(s);
+Quality.mountUI();
