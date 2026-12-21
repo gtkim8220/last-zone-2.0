@@ -14,6 +14,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import * as Freeze from './freeze.js';
 import { createQuality } from './quality.js';
+import * as Chars from './characters.js';
 
 // 1) 색: r128 은 '#ff0000' 같은 색을 그대로 썼어요. 최신 판은 자동으로 바꾸므로 끕니다.
 //    (게임 코드가 필요한 곳에서 직접 convertSRGBToLinear() 를 불러요)
@@ -87,7 +88,7 @@ Object.defineProperty(T.Scene.prototype, 'environmentIntensity', {
 const LZ = {
   GLTFLoader, MeshoptDecoder, SkeletonUtils, mergeGeometries,
   EffectComposer, RenderPass, UnrealBloomPass, GTAOPass, SMAAPass, OutputPass, RoomEnvironment,
-  Freeze, Quality, get freeze() { return LZ_STATE.freeze; }, set freeze(v) { LZ_STATE.freeze = !!v; },
+  Freeze, Quality, chars: Chars, get freeze() { return LZ_STATE.freeze; }, set freeze(v) { LZ_STATE.freeze = !!v; },
   get env() { return LZ_STATE.env; }, set env(v) { LZ_STATE.env = +v || 0; },
 };
 
@@ -100,3 +101,6 @@ s.src = (import.meta.env.BASE_URL || '/') + 'game.js';
 s.async = false;
 document.body.appendChild(s);
 Quality.mountUI();
+// 화질 '낮음'에서는 가벼운 원래 모양을 써요
+Object.defineProperty(Chars.state, 'enabled', { get: () => Quality.name !== 'low' });
+Chars.load();

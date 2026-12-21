@@ -2875,7 +2875,7 @@ function fpDoorStep(dt){if(!FPD){fpDown=Math.max(0,fpDown-dt*4);return}const D=F
   h.position.set(x,y,z);h.rotation.set(.15,0,-.35);setCurl(h.hand,c,c*.8);if(!D.hit&&t>=.34){D.hit=true;D.cb&&D.cb()}}
  if(t>=D.L){h.visible=false;FPD=null}}
 // ---------- 🧍 모션: 걷기·뛰기·숨쉬기·둘러보기·눈 깜빡이기·점프·앉기 ----------
-function humAnim(o,sp,opt){const d=o.userData,now=performance.now();let dt=d.lt?(now-d.lt)/1000:.016;d.lt=now;dt=Math.min(.06,Math.max(0,dt));
+function humAnim(o,sp,opt){if(window.LZ3D&&LZ3D.chars&&LZ3D.chars.anim(o,sp,opt))return{bob:0,lean:0,blink:0};/* 2.0: 사실적인 모델 */const d=o.userData,now=performance.now();let dt=d.lt?(now-d.lt)/1000:.016;d.lt=now;dt=Math.min(.06,Math.max(0,dt));
  if(!(sp>=0)||sp>420)sp=0;d.sp=(d.sp||0)+(sp-(d.sp||0))*Math.min(1,dt*8);sp=d.sp;
  const run=Math.min(1,Math.max(0,(sp-70)/70)),w=Math.min(1,sp/25);d.ph=(d.ph==null?R()*6:d.ph)+dt*sp*.12*(1-run*.2);d.t=(d.t==null?R()*9:d.t)+dt;
  const ph=d.ph,s=Math.sin(ph),c=Math.cos(ph),t=d.t,L=o.legs,A=o.arms,H=o.head,air=opt&&opt.air,sit=opt&&opt.sit;let bob=0,lean=0;
@@ -3025,7 +3025,7 @@ function humExtra(o,d,dt,t,w,A,H,blink,opt){if(!o.position)return;const cx=cam.p
  if(A&&w<.2&&!(opt&&opt.sit)&&o.idle&&o.idle.visible){if(!(d.wv>0)&&look&&cd<110&&t>(d.wvN||0)){d.wvN=t+14+R()*16;if(R()<.6)d.wv=2.2}
   if(d.wv>0){d.wv-=dt;const k=Math.max(0,Math.min(1,Math.min(d.wv,2.2-d.wv)*4)),a0=A[0];a0.S.rotation.z=a0.S.rotation.z*(1-k)+2.7*k;a0.S.rotation.x=a0.S.rotation.x*(1-k)-.35*k;a0.E.rotation.z=a0.E.rotation.z*(1-k)+.45*k;a0.E.rotation.x=Math.sin(t*10)*.55*k}else A[0].E.rotation.x=0}}
 // 쓰러질 때: 무릎이 먼저 꺾이고 → 뒤로 넘어가며 살짝 튕겨요
-function humDeath(o,ft){const c=x=>x<0?0:x>1?1:x,u1=c(ft/.3),u2=c((ft-.2)/.55),e=1-Math.pow(1-u2,3),bn=u2>=1?0:Math.sin(u2*Math.PI)*.08*(u2>.7?1:0),L=o.legs,A=o.arms,H=o.head;
+function humDeath(o,ft){if(window.LZ3D&&LZ3D.chars&&LZ3D.chars.death(o))return{bob:0,lean:0,blink:0};/* 2.0 */const c=x=>x<0?0:x>1?1:x,u1=c(ft/.3),u2=c((ft-.2)/.55),e=1-Math.pow(1-u2,3),bn=u2>=1?0:Math.sin(u2*Math.PI)*.08*(u2>.7?1:0),L=o.legs,A=o.arms,H=o.head;
  L.forEach((g,k)=>{g.rotation.z=(.45-k*.2)*u1*(1-e)+.25*e*(k?-1:1)*.4;if(g.knee)g.knee.rotation.z=-1.3*u1*(1-e*.7)});
  if(A)A.forEach(a=>{a.S.rotation.z=.45*u1*(1-e)-.35*e;a.S.rotation.x=-a.s*(.25+.85*e);a.E.rotation.z=.6*(1-e)+.15});if(H){H.rotation.z=.45*e;H.rotation.y*=.9}
  if(o.eyes)for(const q of o.eyes)q.lid.rotation.z=-.6;return{bob:-5*u1*(1-e)+4*e,lean:-(1.52*e+bn)}}
@@ -6545,7 +6545,7 @@ function exploreStep(dt){for(const f of cits){if(f.bub>T){f.mv=0;continue}if(akA
   if(c.bus){if(c.wait>0){c.wait-=dt;tv=0}else for(const S of AIR.stops)if(S.ring&&Math.abs(Math.atan2(Math.sin(c.th-S.th),Math.cos(c.th-S.th)))<.006&&c.last!==S){c.last=S;c.wait=5;tv=0}}
   c.v+=Math.max(-160*dt,Math.min(50*dt,tv-c.v));c.th+=c.dir*c.v*dt/c.r;c.x=800+c.r*Math.cos(c.th);c.y=800+c.r*Math.sin(c.th);c.a=c.th+c.dir*Math.PI/2;c.sp+=c.v*dt/6;
   if(!me.veh&&!(me.z>5)){const ox=me.x-c.x,oy=me.y-c.y,al=ox*hx+oy*hy,lt=-ox*hy+oy*hx;const HL=c.bus?47:31;if(Math.abs(al)<HL&&Math.abs(lt)<17){const s=lt<0?-1:1;me.x=c.x+hx*al-hy*17*s;me.y=c.y+hy*al+hx*17*s}}}}
-function civ(u,f){const sh=M(f.look.cloth,{bumpMap:fabT(0),bumpScale:.18}),pn=M(f.pants,{bumpMap:fabT(1),bumpScale:.2});u.traverse(m=>{if(!m.material||!m.isMesh)return;if(m.material.map===camo)m.material=sh;else if(m.material.color&&m.material.color.getHexString()==='34382b')m.visible=false});for(const g of u.legs)g.traverse(m=>{if(m.material===sh)m.material=pn});u.arm.visible=false;u.idle.visible=true;return u}
+function civ(u,f){u.__glNo=1;/* 2.0: 시민은 원래 모양 */const sh=M(f.look.cloth,{bumpMap:fabT(0),bumpScale:.18}),pn=M(f.pants,{bumpMap:fabT(1),bumpScale:.2});u.traverse(m=>{if(!m.material||!m.isMesh)return;if(m.material.map===camo)m.material=sh;else if(m.material.color&&m.material.color.getHexString()==='34382b')m.visible=false});for(const g of u.legs)g.traverse(m=>{if(m.material===sh)m.material=pn});u.arm.visible=false;u.idle.visible=true;return u}
 const citP=pool(f=>civ(soldier(f),f));
 function npcCar(c){const u=new V.Group();if(c.bus){const r=busModel(u,c.col);u.wh=r.wh;u.hl=r.hl;u.gl=[-8,8].map(z=>glow(u,'#fff2c0',30,47,10,z))}
  else if(!c.md){const r=superCar(u,c.t,c.col);u.wh=r.wh;u.hl=r.hl;u.gl=[-9,9].map(z=>glow(u,'#fff2c0',26,32,11,z));add(u,ball(2.8,12),M('#e0b48c'),-3,16.5,5);add(u,ball(2.9,12),M('#2a1d15'),-3.5,17.6,5).scale.set(1,.7,1)}
