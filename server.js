@@ -54,7 +54,7 @@ const server = http.createServer((req, res) => {
   load(file, (err, e) => {
     if (err) { res.writeHead(404, { "content-type": "text/plain" }); return res.end("not found"); }
     // 이름에 해시가 붙은 파일(assets/)은 오래 캐시, 나머지는 매번 바뀌었는지 확인
-    const hashed = url.pathname.startsWith("/assets/") || url.pathname.startsWith("/models/");
+    const hashed = url.pathname.startsWith("/assets/"); // 모델(models/)은 이름이 그대로라 매번 ETag 로 확인
     const h = {
       "content-type": TYPES[path.extname(file)] || "application/octet-stream",
       "cache-control": hashed ? "public, max-age=31536000, immutable" : "no-cache",
