@@ -18,9 +18,19 @@
 
 ## 실행 (Docker)
 
+Docker Hub 의 공개 이미지로 바로 띄우기 (docker-compose.yml 만 서버에 복사):
+
+```bash
+docker compose pull && docker compose up -d
+```
+
+소스에서 직접 빌드하기:
+
 ```bash
 docker compose up -d --build
 ```
+
+사실적인 병사 모델은 이미지에 없어요. 서버의 `models/soldier.glb` 에 넣어 두면 쓰고, 없으면 원래 모양 병사로 나와요 (아래 "병사 모델 만들기").
 
 브라우저에서 `http://<서버 주소>:8083` 으로 접속합니다. 2명 이상이 "인간 대전"을 누르면 15초 뒤 시작해요 (8명이 차거나 "바로 시작"을 누르면 바로).
 
@@ -58,7 +68,9 @@ Mixamo 모델 파일은 단독 배포가 허용되지 않아 저장소에 올리
 1. [Mixamo](https://www.mixamo.com) 에서 캐릭터를 **FBX Binary, T-pose** 로, 애니메이션 Idle · Walking · Running · Rifle Aiming Idle · Hit Reaction · Death 를 **FBX Binary, Without Skin, 30fps** 로 받아요 (걷기·뛰기는 In Place 체크).
 2. 파일을 `assets-src/mixamo/` 에 넣어요. 캐릭터 파일 이름이 다르면 `tools/convert.js` 의 `CHARACTER` 를 바꿔요.
 3. `npm run dev` 후 `http://localhost:5193/tools/convert.html` 을 열면 `public/models/soldier-raw.glb` 가 만들어져요.
-4. `npm run model:optimize` 로 압축하면 `public/models/soldier.glb` (약 2MB) 가 돼요. 그다음 `docker compose up -d --build`.
+4. `npm run model:optimize` 로 압축하면 `public/models/soldier.glb` (약 2MB) 가 돼요.
+5. 서버에서 docker-compose.yml 옆 `models/` 폴더에 `soldier.glb` 를 넣고 `docker compose up -d` 하면 써요.
+   공개 이미지(`gtkim8220/last-zone-2.0`)에는 모델이 들어 있지 않아요. `docker run` 으로 직접 띄울 때는 `-v "$PWD/models:/app/dist/models:ro"` 를 붙이세요.
 
 ## 효과음
 

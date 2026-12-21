@@ -5,3 +5,7 @@ assets-src
 .claude
 *.log
 *.tar.gz
+
+# Mixamo 병사 모델은 이미지에 넣지 않아요 (재배포 조건). 서버에서 ./models 를 연결해 쓰세요
+public/models/*.glb
+public/models/*.gltf
