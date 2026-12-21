@@ -12,6 +12,7 @@ import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import * as Freeze from './freeze.js';
 
 // 1) 색: r128 은 '#ff0000' 같은 색을 그대로 썼어요. 최신 판은 자동으로 바꾸므로 끕니다.
 //    (게임 코드가 필요한 곳에서 직접 convertSRGBToLinear() 를 불러요)
@@ -20,7 +21,7 @@ T.ColorManagement.enabled = false;
 // 2) 조명: r128(legacy)은 빛 세기에 π 를 곱하고, 거리 감쇠를 "끝 거리까지 서서히" 방식으로 계산했어요.
 //    최신 판은 물리 단위라 같은 숫자면 훨씬 어둡게 보여요. 게임 코드의 숫자를 그대로 쓰도록 맞춥니다.
 let rendering = false;
-const LZ_STATE = { env: 0 };
+const LZ_STATE = { env: 0, freeze: true };
 {
   // 렌더링하는 동안에만 세기를 π 배로 돌려줘요. 게임 코드가 읽고 쓰는 값은 원래 숫자 그대로예요.
   for (const C of [T.AmbientLight, T.HemisphereLight, T.DirectionalLight, T.PointLight, T.SpotLight]) {
@@ -48,6 +49,12 @@ Object.defineProperty(T.Material.prototype, 'forceSinglePass', { configurable: t
 class LZRenderer extends T.WebGLRenderer {
   constructor(p) {
     super(p);
+    const r0 = this.render;
+    // 큰 장면(게임 월드)을 그릴 때마다 움직이지 않는 물체를 찾아 고정해요.
+    this.render = function (scene, camera) {
+      if (LZ_STATE.freeze && scene && scene.children.length > 40) Freeze.step(scene, performance.now());
+      return r0.call(this, scene, camera);
+    };
     for (const k of ['render', 'compile']) {
       const f = this[k];
       this[k] = function (...a) {
@@ -60,7 +67,7 @@ class LZRenderer extends T.WebGLRenderer {
 
 // 4) 환경광(scene.environment): r128 에서는 게임이 만든 환경 맵이 실제로는 빛을 주지 않았고(검은 맵),
 //    조명 숫자도 그 상태에 맞춰져 있어요. 최신 판에서는 제대로 동작해서 모든 표면이 하늘색으로 날아가요.
-//    기본은 r128 처럼 끄고, 화질 '높음'에서만 약하게 켭니다 (window.LZ.env 로 조절).
+//    기본은 r128 처럼 끄고, 화질 '높음'에서만 약하게 켭니다 (window.LZ3D.env 로 조절).
 Object.defineProperty(T.Scene.prototype, 'environment', {
   configurable: true,
   get() { return LZ_STATE.env > 0 ? (this._lzEnv ?? null) : null; },
@@ -76,12 +83,13 @@ Object.defineProperty(T.Scene.prototype, 'environmentIntensity', {
 const LZ = {
   GLTFLoader, MeshoptDecoder, SkeletonUtils, mergeGeometries,
   EffectComposer, RenderPass, UnrealBloomPass, GTAOPass, SMAAPass, OutputPass, RoomEnvironment,
+  Freeze, get freeze() { return LZ_STATE.freeze; }, set freeze(v) { LZ_STATE.freeze = !!v; },
   get env() { return LZ_STATE.env; }, set env(v) { LZ_STATE.env = +v || 0; },
 };
 
 // 게임 코드는 전역 THREE 를 쓰는 일반 스크립트예요 (HTML 의 onclick 이 전역 함수를 불러서 모듈로 바꾸지 않아요)
 window.THREE = Object.freeze({ ...T, WebGLRenderer: LZRenderer });
-window.LZ = LZ;
+window.LZ3D = LZ;
 
 const s = document.createElement('script');
 s.src = (import.meta.env.BASE_URL || '/') + 'game.js';
