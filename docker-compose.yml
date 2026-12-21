@@ -5,6 +5,8 @@ services:
     ports:
       - "8083:8080"
     environment:
-      - MIN_PLAYERS=5   # 5명이 모이면 인간 대전 시작
+      - MIN_PLAYERS=2   # 2명 이상 모이면 인간 대전 시작
+      - MATCH_MAX=8     # 한 판 최대 8명 (꽉 차면 바로 시작)
+      - LOBBY_WAIT=15   # 2명이 모인 뒤 더 들어올 사람을 기다리는 시간(초)
       - MAX_PLAYERS=12
     restart: unless-stopped

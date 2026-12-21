@@ -13,18 +13,18 @@ var era='modern',night=false,explore=false,season='summer',cits=[],ncars=[],envD
 const COL=['#2f7d5b','#3766b0','#7a4fa3'];
 let mates=[],mateN=0,room=null,me,foes=[],shots=[],bombs=[],crates=[],puffs=[],mode=null,keys={},move=null,aim=null,fire=false,T=0,sent=0,gid,seq=0,fx=[],dmg={},seen={},done={};
 // 인간 대전 연결: claude.ai 의 room 기능 대신 우리 서버(/ws)를 써요. 쓰는 방법(presence·peers·onPeers)은 똑같아요.
-function makeRoom(){const ps=new Map(),cbs=[];let ws,myId=null,mine={},min=7,ok=false;
+function makeRoom(){const ps=new Map(),cbs=[];let ws,myId=null,mine={},min=2,max=8,lw=15,ok=false;
  const fire=()=>cbs.forEach(f=>{try{f()}catch(e){}}),merge=(q,o)=>{for(const k in o){if(o[k]===null)delete q[k];else q[k]=o[k]}return q};
  function connect(){if(!location.host)return;// 파일로 열면 서버가 없어서 혼자 하기만 돼요
   ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}
-   if(m.t==='hello'){myId=m.id;min=m.min||7;ps.clear();for(const[id,q]of m.peers||[])if(id!==myId)ps.set(id,q||{});ok=true;if(Object.keys(mine).length)ws.send(JSON.stringify({t:'p',p:mine}));fire()}
+   if(m.t==='hello'){myId=m.id;min=m.min||2;max=m.max||8;lw=m.wait??15;ps.clear();for(const[id,q]of m.peers||[])if(id!==myId)ps.set(id,q||{});ok=true;if(Object.keys(mine).length)ws.send(JSON.stringify({t:'p',p:mine}));fire()}
    else if(m.t==='join'){ps.set(m.id,{});fire()}
    else if(m.t==='leave'){ps.delete(m.id);fire()}
    else if(m.t==='p'&&m.p&&typeof m.p==='object'){ps.set(m.id,merge(ps.get(m.id)||{},m.p));if('st'in m.p||'go'in m.p)fire()}};
   ws.onclose=()=>{ok=false;myId=null;ps.clear();fire();setTimeout(connect,2000)}}
  connect();
- return{get min(){return min},get ok(){return ok},
+ return{get min(){return min},get max(){return max},get wait(){return lw},get ok(){return ok},
   presence(o){merge(mine,o);if(ok&&ws.readyState===1)ws.send(JSON.stringify({t:'p',p:o}));return Promise.resolve()},
   peers(){const a=[...ps].map(([peer,presence])=>({peer,presence,sameTab:false}));if(myId)a.push({peer:myId,presence:mine,sameTab:true});return a},
   onPeers(f){cbs.push(f)}}}
@@ -81,15 +81,22 @@ function nameTag(o,name,bg='#000a'){if(o.tagName===name+bg)return;o.tagName=name
  o.tag.material.map?.dispose();const t=new V.CanvasTexture(c);t.colorSpace=V.SRGBColorSpace;o.tag.material.map=t;o.tag.material.needsUpdate=true;o.tag.scale.set(20,5,1)}
 function wait(){
  if(!room||!room.ok)return menu('<p>대전 서버에 연결하는 중이에요.<br>잠시 후 다시 눌러 주세요.</p><button onclick="wait()">다시 시도</button><button onclick="pick()">뒤로</button>');
- mode='wait';room.presence({st:'wait',era:C.era||'modern',go:null,g:null,dmg:null,fx:null});lobby()}
+ mode='wait';LOBT=0;LOBK='';room.presence({st:'wait',era:C.era||'modern',go:null,g:null,dmg:null,fx:null,rush:null});lobby()}
+var LOBT=0,LOBTO=0,LOBK='',LOBKT=0;
 function lobby(){
  if(mode!=='wait'||!room)return;
  const ps=room.peers(),w=ps.filter(p=>p.presence.st==='wait'&&(p.presence.era||'modern')===(C.era||'modern')),mine=ps.find(p=>p.sameTab);
  const call=ps.find(p=>p.presence.go&&mine&&p.presence.go.list.includes(mine.peer)&&p.presence.st==='play'&&!done[p.presence.go.id]);
  if(call)return start(call.presence.go);
- menu(`<h2>사람을 찾는 중 · ${C.era==='mid'?'⚔️ 중세':'🔫 현대'} 모드</h2><h1>${w.length} / ${room.min}</h1><p>${room.min}명이 모이면 자동으로 시작해요.<br>친구에게 이 게임 링크를 공유하세요.</p><button onclick="home()">취소</button>`);
- const list=w.map(p=>p.peer).sort().slice(0,12);
- if(list.length>=room.min&&mine&&list[0]===mine.peer)start({id:String(Date.now()),list,era:C.era||'modern'},true)}
+ // 2.0: 최소 인원(기본 2명)이 모이면 기다리는 시간(기본 15초)을 세고 시작. 최대 인원(기본 8명)이 차거나 누군가 '바로 시작'을 누르면 바로 시작
+ const MN=room.min,MX=room.max,list=w.map(p=>p.peer).sort().slice(0,MX);
+ if(list.length>=MN){if(!LOBT)LOBT=Date.now()}else LOBT=0;
+ // 막 들어온 사람이 아직 모두에게 안 보였을 수 있어요 → 명단이 1.5초 동안 그대로일 때만 시작 (두 판으로 갈라지는 것 방지)
+ const key=list.join();if(key!==LOBK){LOBK=key;LOBKT=Date.now()}const calm=Date.now()-LOBKT>=1500;
+ const left=LOBT?Math.max(0,Math.ceil((LOBT+room.wait*1000-Date.now())/1000)):0,rush=w.some(p=>p.presence.rush&&list.includes(p.peer));
+ menu(`<h2>사람을 찾는 중 · ${C.era==='mid'?'⚔️ 중세':'🔫 현대'} 모드</h2><h1>${Math.min(w.length,MX)} / ${MX}</h1>`+(list.length<MN?`<p>${MN}명 이상 모이면 시작해요 (최대 ${MX}명).<br>친구에게 이 게임 링크를 공유하세요.</p>`:`<p>${rush?'곧 시작해요!':`<b>${left}초</b> 뒤 시작해요.`}<br>그 사이 들어오는 사람은 최대 ${MX}명까지 함께해요.${w.length>MX?`<br>${w.length-MX}명은 다음 판을 기다려요.`:''}</p>`+(mine&&!mine.presence.rush&&list.includes(mine.peer)?'<button onclick="room.presence({rush:1});lobby()">바로 시작</button>':''))+'<button onclick="home()">취소</button>');
+ clearTimeout(LOBTO);if(list.length>=MN)LOBTO=setTimeout(()=>{if(mode==='wait')lobby()},500);
+ if(list.length>=MN&&calm&&mine&&list[0]===mine.peer&&(list.length>=MX||left<=0||rush))start({id:String(Date.now()),list,era:C.era||'modern'},true)}
 function start(go,host,inf0){
  mode=go?'pvp':'ai';inf=!go&&inf0===1;war=!go&&inf0===2;explore=!go&&inf0===3;cyber=!go&&inf0===4;if(!cyber)cyCo=null;order='follow';era=cyber?'modern':go?.era||C.era||'modern';applyEra();cyApply(cyber);arenaSet(inf?(era==='mid'?'castle':'base'):null);gid=go?.id;done[gid]=1;shots=[];bombs=[];puffs=[];fx=[];dmg={};seen={};T=0;done={};
  const i=go?go.list.indexOf(room.peers().find(p=>p.sameTab).peer):0,n=go?go.list.length:8,a=i/n*6.283;

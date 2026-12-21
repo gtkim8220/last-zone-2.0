@@ -14,7 +14,11 @@ const PORT = Number(process.env.PORT) || 8080;
 const PUBLIC = path.join(__dirname, "dist"); // npm run build 결과물
 const MAX_PLAYERS = Number(process.env.MAX_PLAYERS) || 30;
 // 인간 대전을 시작하는 인원 (2.0 기본 5명)
-const MIN_PLAYERS = Math.max(2, Math.min(12, Number(process.env.MIN_PLAYERS) || 5));
+const MIN_PLAYERS = Math.max(2, Math.min(12, Number(process.env.MIN_PLAYERS) || 2));
+// 한 판에 함께하는 최대 인원 (남는 사람은 다음 판을 기다려요)
+const MATCH_MAX = Math.max(MIN_PLAYERS, Math.min(12, Number(process.env.MATCH_MAX) || 8));
+// 최소 인원이 모인 뒤 더 들어올 사람을 기다리는 시간(초). 최대 인원이 차면 바로 시작
+const LOBBY_WAIT = Math.max(0, Math.min(120, Number(process.env.LOBBY_WAIT ?? 15)));
 const MAX_MSG = 16 * 1024; // 한 번에 보내는 상태 크기 한도
 
 const TYPES = {
@@ -83,7 +87,7 @@ wss.on("connection", (ws) => {
   const id = crypto.randomBytes(6).toString("hex");
   const me = { ws, alive: true, presence: {} };
   peers.set(id, me);
-  ws.send(JSON.stringify({ t: "hello", id, min: MIN_PLAYERS, peers: [...peers].map(([pid, p]) => [pid, p.presence]) }));
+  ws.send(JSON.stringify({ t: "hello", id, min: MIN_PLAYERS, max: MATCH_MAX, wait: LOBBY_WAIT, peers: [...peers].map(([pid, p]) => [pid, p.presence]) }));
   broadcast({ t: "join", id }, id);
 
   ws.on("pong", () => { me.alive = true; });
@@ -110,4 +114,4 @@ setInterval(() => {
   }
 }, 15000);
 
-server.listen(PORT, () => console.log(`라스트 존 서버: http://localhost:${PORT}  (대전 시작 인원 ${MIN_PLAYERS}명)`));
+server.listen(PORT, () => console.log(`라스트 존 서버: http://localhost:${PORT}  (대전 ${MIN_PLAYERS}~${MATCH_MAX}명, 모이면 ${LOBBY_WAIT}초 뒤 시작)`));

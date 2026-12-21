@@ -12,7 +12,7 @@ RUN npm run build
 # 2단계: 실행 (서버 + 빌드 결과만)
 FROM node:22-alpine
 WORKDIR /app
-ENV NODE_ENV=production PORT=8080 MIN_PLAYERS=5
+ENV NODE_ENV=production PORT=8080 MIN_PLAYERS=2 MATCH_MAX=8 LOBBY_WAIT=15
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY server.js ./
