@@ -1,4 +1,4 @@
-// 라스트 존 서버: 게임 페이지를 내보내고, /ws 로 접속한 사람들을 한 대기실로 이어 줍니다.
+// 라스트 존 2.0 서버: 게임 페이지를 내보내고, /ws 로 접속한 사람들을 한 대기실로 이어 줍니다.
 // 게임은 원래 claude.ai 의 "room" 기능(각자 상태를 올리고 남의 상태를 읽는 방식)으로 대전했어요.
 // 이 서버가 그 역할을 대신합니다: 각자 올린 상태(presence)를 모아 두고 다른 모두에게 전해 줍니다.
 // 누가 맞았는지, 언제 시작하는지는 원래 게임 규칙대로 브라우저끼리 정합니다.
@@ -8,26 +8,66 @@ const path = require("path");
 const crypto = require("crypto");
 const { WebSocketServer } = require("ws");
 
+const zlib = require("zlib");
+
 const PORT = Number(process.env.PORT) || 8080;
-const PUBLIC = path.join(__dirname, "public");
+const PUBLIC = path.join(__dirname, "dist"); // npm run build 결과물
 const MAX_PLAYERS = Number(process.env.MAX_PLAYERS) || 30;
-// 인간 대전을 시작하는 인원 (원래 게임은 7명)
-const MIN_PLAYERS = Math.max(2, Math.min(12, Number(process.env.MIN_PLAYERS) || 7));
+// 인간 대전을 시작하는 인원 (2.0 기본 5명)
+const MIN_PLAYERS = Math.max(2, Math.min(12, Number(process.env.MIN_PLAYERS) || 5));
 const MAX_MSG = 16 * 1024; // 한 번에 보내는 상태 크기 한도
 
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".ico": "image/x-icon" };
+const TYPES = {
+  ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+  ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".svg": "image/svg+xml",
+  ".glb": "model/gltf-binary", ".gltf": "model/gltf+json", ".wasm": "application/wasm", ".json": "application/json", ".ktx2": "image/ktx2",
+};
+const ZIP = new Set([".html", ".js", ".css", ".svg", ".json", ".gltf", ".wasm", ".glb"]);
+
+// 파일을 한 번 읽어 미리 압축해 두고(br, gzip) 메모리에서 바로 내보내요.
+const cache = new Map(); // file -> { mtime, raw, br, gz, etag }
+function load(file, cb) {
+  fs.stat(file, (err, st) => {
+    if (err || !st.isFile()) return cb(err || new Error("not file"));
+    const c = cache.get(file);
+    if (c && c.mtime === st.mtimeMs) return cb(null, c);
+    fs.readFile(file, (err2, raw) => {
+      if (err2) return cb(err2);
+      const e = { mtime: st.mtimeMs, raw, etag: '"' + crypto.createHash("sha1").update(raw).digest("base64url").slice(0, 16) + '"' };
+      if (ZIP.has(path.extname(file)) && raw.length > 1024) {
+        e.br = zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length } });
+        e.gz = zlib.gzipSync(raw, { level: 9 });
+      }
+      cache.set(file, e);
+      cb(null, e);
+    });
+  });
+}
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, "http://x");
   if (url.pathname === "/healthz") { res.writeHead(200, { "content-type": "text/plain" }); return res.end("ok"); }
   let file;
   try { file = path.normalize(path.join(PUBLIC, decodeURIComponent(url.pathname))); } catch { res.writeHead(400); return res.end(); }
-  if (!file.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
+  if (file !== PUBLIC && !file.startsWith(PUBLIC + path.sep)) { res.writeHead(403); return res.end(); }
   if (url.pathname.endsWith("/")) file = path.join(file, "index.html");
-  fs.readFile(file, (err, buf) => {
+  load(file, (err, e) => {
     if (err) { res.writeHead(404, { "content-type": "text/plain" }); return res.end("not found"); }
-    res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream", "cache-control": "no-cache" });
-    res.end(buf);
+    // 이름에 해시가 붙은 파일(assets/)은 오래 캐시, 나머지는 매번 바뀌었는지 확인
+    const hashed = url.pathname.startsWith("/assets/") || url.pathname.startsWith("/models/");
+    const h = {
+      "content-type": TYPES[path.extname(file)] || "application/octet-stream",
+      "cache-control": hashed ? "public, max-age=31536000, immutable" : "no-cache",
+      etag: e.etag, vary: "accept-encoding",
+    };
+    if (req.headers["if-none-match"] === e.etag) { res.writeHead(304, h); return res.end(); }
+    const ae = String(req.headers["accept-encoding"] || "");
+    let body = e.raw;
+    if (e.br && /\bbr\b/.test(ae)) { body = e.br; h["content-encoding"] = "br"; }
+    else if (e.gz && /\bgzip\b/.test(ae)) { body = e.gz; h["content-encoding"] = "gzip"; }
+    h["content-length"] = body.length;
+    res.writeHead(200, h);
+    res.end(req.method === "HEAD" ? undefined : body);
   });
 });
 

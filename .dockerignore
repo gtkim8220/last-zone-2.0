@@ -1,4 +1,7 @@
 node_modules
+dist
+assets-src
+.git
 .claude
 *.log
 *.tar.gz

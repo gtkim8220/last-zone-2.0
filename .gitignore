@@ -3,3 +3,6 @@ node_modules/
 .claude/
 .DS_Store
 *.log
+dist/
+# Mixamo 원본 FBX 는 저장소에 올리지 않아요 (용량·재배포 조건). 변환된 public/models/*.glb 만 씁니다.
+assets-src/

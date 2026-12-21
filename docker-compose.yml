@@ -1,7 +1,10 @@
 services:
   last-zone:
     build: .
-    image: gtkim8220/last-zone:latest
+    image: gtkim8220/last-zone-2.0:latest
     ports:
       - "8083:8080"
+    environment:
+      - MIN_PLAYERS=5   # 5명이 모이면 인간 대전 시작
+      - MAX_PLAYERS=12
     restart: unless-stopped
