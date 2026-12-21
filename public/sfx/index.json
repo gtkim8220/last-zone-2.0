@@ -1,1 +1,48 @@
-{"files":{}}
+{
+ "files": {
+  "boom": [
+   "boom_1.mp3"
+  ],
+  "boom_big": [
+   "boom_big_1.mp3"
+  ],
+  "gun_magnum": [
+   "gun_magnum_1.mp3",
+   "gun_magnum_2.mp3"
+  ],
+  "gun_mg": [
+   "gun_mg_1.mp3",
+   "gun_mg_2.mp3"
+  ],
+  "gun_pistol": [
+   "gun_pistol_1.mp3",
+   "gun_pistol_2.mp3"
+  ],
+  "gun_rifle": [
+   "gun_rifle_1.mp3",
+   "gun_rifle_2.mp3",
+   "gun_rifle_3.mp3"
+  ],
+  "gun_shotgun": [
+   "gun_shotgun_1.mp3",
+   "gun_shotgun_2.mp3",
+   "gun_shotgun_3.mp3"
+  ],
+  "gun_smg": [
+   "gun_smg_1.mp3",
+   "gun_smg_2.mp3"
+  ],
+  "gun_sniper": [
+   "gun_sniper_1.mp3",
+   "gun_sniper_2.mp3",
+   "gun_sniper_3.mp3"
+  ],
+  "step": [
+   "step_1.mp3",
+   "step_2.mp3",
+   "step_3.mp3",
+   "step_4.mp3",
+   "step_5.mp3"
+  ]
+ }
+}

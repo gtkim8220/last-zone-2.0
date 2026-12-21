@@ -10,7 +10,7 @@ import { join, extname } from 'node:path';
 
 const SRC = 'assets-src/sfx', OUT = 'public/sfx';
 // 이름별 최대 길이(초): 앞쪽 무음을 자르고 이 길이에서 서서히 줄임
-const MAX = { step: 0.45, boom: 3.5, boom_big: 5 };
+const MAX = { step: 0.45, boom: 3.5, boom_big: 5, gun_smg: 0.7, gun_mg: 0.75, gun_rifle: 1.0, gun_pistol: 1.0, gun_magnum: 1.2, gun_shotgun: 1.3, gun_sniper: 1.8 };
 const maxOf = (k) => MAX[k] ?? 1.6;
 
 if (!existsSync(SRC)) { console.error(`${SRC} 폴더가 없어요`); process.exit(1); }

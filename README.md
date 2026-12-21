@@ -80,3 +80,11 @@ npm run sfx      # → public/sfx/*.mp3 + index.json (앞쪽 무음 제거, 음�
 ```
 
 '낮음' 화질에서는 녹음을 받지 않아요.
+
+### 들어 있는 녹음 소리 출처 (모두 CC0)
+
+| 소리 | 출처 |
+|---|---|
+| 총소리 (1911, Walther PPQ, S&W 642, Model 1894, PPSh, Carl Gustav M45, AK-47, AR-15, SKS, Mossberg, Nova, Model 12, Tikka, Mosin Nagant, 1917) | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), 가까운 거리 단발 녹음 |
+| 폭발 (boom, boom_big은 같은 소리를 낮추고 울림 추가) | [Residue SFX](https://opengameart.org/content/residue-sfx) |
+| 발소리 (콘크리트) | [Kenney Impact Sounds](https://kenney.nl/assets/impact-sounds) |

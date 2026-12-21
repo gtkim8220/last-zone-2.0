@@ -2992,7 +2992,7 @@ function gunSnd(k,vol,dd){const P=GREAL[k];if(!P||!ac||mute)return;const far=Mat
  if(P[2]>.9)nz(v*.5,1.1,'lowpass',350,.5,dl+.04)}
  if(dd<60&&P[3]){nz(v*.18,.03,'bandpass',3200,3,.055);for(let i=0;i<2;i++)osc(5200+R()*1500,4800,v*.05,.05,'sine',.42+i*.09+R()*.04)}
  if(k==='s'&&dd<60){nz(v*.25,.06,'bandpass',900,2,.38);nz(v*.25,.06,'bandpass',1300,2,.52)}}
-function stepSnd(run,k=1,dd=0){const v=(run?.11:.07)*k,far=Math.min(1,dd/320);if(smpPlay('step',v*2.2,{lp:far>.1?6000-far*4500:0,vary:.14}))return;nz(v,.09,'lowpass',260+R()*80,.8);nz(v*.45*(1-far*.8),.06,'bandpass',(1800+R()*900)*(1-far*.5),1.4,.008)}
+function stepSnd(run,k=1,dd=0){const v=(run?.11:.07)*k,far=Math.min(1,dd/320);if(smpPlay('step',v*1.6,{lp:far>.1?6000-far*4500:0,vary:.14}))return;nz(v,.09,'lowpass',260+R()*80,.8);nz(v*.45*(1-far*.8),.06,'bandpass',(1800+R()*900)*(1-far*.5),1.4,.008)}
 function doorHandSnd(k){if(k==='push')nz(.12,.08,'lowpass',500,1);else{nz(.1,.04,'bandpass',2400,4,.28);osc(1800,1500,.04,.05,'square',.3)}}
 function doorSnd(open){const t=.05;for(let i=0;i<5;i++)nz(.035,.16,'bandpass',600+i*140+R()*80,9,t+i*.09);osc(open?210:180,open?260:150,.025,.5,'sawtooth',t);if(open)nz(.09,.05,'bandpass',2600,3);else{nz(.28,.18,'lowpass',180,1,.55);nz(.1,.04,'bandpass',2200,3,.57)}}
 function paperSnd(){for(let i=0;i<4;i++)nz(.06,.07,'bandpass',3500+R()*2500,1.5,i*.06)}
