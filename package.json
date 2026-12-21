@@ -9,7 +9,8 @@
     "dev": "vite",
     "build": "vite build && node scripts/minify-game.mjs",
     "start": "node server.js",
-    "model:optimize": "gltf-transform optimize public/models/soldier-raw.glb public/models/soldier.glb --compress meshopt --texture-compress false --simplify true --simplify-ratio 0.5 --simplify-error 0.0005 --texture-size 1024"
+    "model:optimize": "gltf-transform optimize public/models/soldier-raw.glb public/models/soldier.glb --compress meshopt --texture-compress false --simplify true --simplify-ratio 0.5 --simplify-error 0.0005 --texture-size 1024",
+    "sfx": "node scripts/sfx.mjs"
   },
   "dependencies": {
     "ws": "^8.23.4"

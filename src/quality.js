@@ -92,11 +92,23 @@ export function createQuality(state) {
       const b = document.createElement('button'); b.textContent = PRESETS[k].label; b.onclick = () => set(k);
       wrap.appendChild(b); btns[k] = b;
     }
+    const vols = [];
+    // 음량: 효과음 / 음악 (game.js 의 sndVol·SVOL)
+    for (const [k, label] of [['sfx', '효과음'], ['mus', '음악']]) {
+      const l = document.createElement('label');
+      l.style.cssText = 'display:flex;align-items:center;gap:3px;margin-left:6px';
+      l.innerHTML = `<span>${label}</span>`;
+      const r = document.createElement('input');
+      r.type = 'range'; r.min = '0'; r.max = '1'; r.step = '0.05'; r.style.width = '64px';
+      r.value = String(window.SVOL ? window.SVOL[k] : 1);
+      r.oninput = () => { if (typeof window.sndVol === 'function') window.sndVol(k, +r.value); };
+      l.appendChild(r); wrap.appendChild(l); vols.push([k, r]);
+    }
     document.body.appendChild(wrap);
     const menu = document.getElementById('menu');
     ui = { update() { for (const k in btns) btns[k].classList.toggle('on', k === name); } };
     ui.update();
-    const vis = () => { wrap.style.display = menu && !menu.hidden && getComputedStyle(menu).display !== 'none' ? 'flex' : 'none'; };
+    const vis = () => { if (window.SVOL && !wrap.dataset.v) { wrap.dataset.v = 1; for (const [k, r] of vols) r.value = String(window.SVOL[k]); } wrap.style.display = menu && !menu.hidden && getComputedStyle(menu).display !== 'none' ? 'flex' : 'none'; };
     vis(); setInterval(vis, 500);
   }
 

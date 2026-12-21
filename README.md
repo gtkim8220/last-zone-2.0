@@ -57,3 +57,26 @@ Mixamo 모델 파일은 단독 배포가 허용되지 않아 저장소에 올리
 2. 파일을 `assets-src/mixamo/` 에 넣어요. 캐릭터 파일 이름이 다르면 `tools/convert.js` 의 `CHARACTER` 를 바꿔요.
 3. `npm run dev` 후 `http://localhost:5193/tools/convert.html` 을 열면 `public/models/soldier-raw.glb` 가 만들어져요.
 4. `npm run model:optimize` 로 압축하면 `public/models/soldier.glb` (약 2MB) 가 돼요. 그다음 `docker compose up -d --build`.
+
+## 효과음
+
+- 총소리·폭발·발소리가 실제 방향에서 들려요 (헤드폰 추천). 거리에 따라 작아지고 먹먹해져요.
+- 장소에 따라 울림이 바뀌어요: 야외(메아리), 실내(머리 위가 막힌 곳), 백룸(긴 울림), 달(거의 울림 없음).
+- 가까운 적·아군 4명까지 발소리가 들려요. 동시에 나는 소리는 최대 140개로 제한해요.
+- 메뉴 왼쪽 위에서 효과음·음악 음량을 따로 조절할 수 있어요 (브라우저에 저장).
+
+### 녹음 소리 넣기 (선택)
+
+녹음이 없으면 코드로 만든 소리를 써요. 녹음을 쓰려면 **CC0 등 재배포 가능한 라이선스**의 파일을 아래 폴더에 넣고 변환하세요 (ffmpeg 필요).
+
+```
+assets-src/sfx/
+  gun_pistol/  gun_magnum/  gun_smg/  gun_rifle/  gun_shotgun/  gun_mg/  gun_sniper/
+  boom/  boom_big/  step/        ← 폴더마다 wav·ogg·flac·mp3 1개 이상 (발소리는 4~8개 추천)
+```
+
+```bash
+npm run sfx      # → public/sfx/*.mp3 + index.json (앞쪽 무음 제거, 음량 맞춤, 모노 96kbps)
+```
+
+'낮음' 화질에서는 녹음을 받지 않아요.

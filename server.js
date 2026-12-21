@@ -20,7 +20,7 @@ const MAX_MSG = 16 * 1024; // 한 번에 보내는 상태 크기 한도
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".svg": "image/svg+xml",
-  ".glb": "model/gltf-binary", ".gltf": "model/gltf+json", ".wasm": "application/wasm", ".json": "application/json", ".ktx2": "image/ktx2",
+  ".glb": "model/gltf-binary", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".gltf": "model/gltf+json", ".wasm": "application/wasm", ".json": "application/json", ".ktx2": "image/ktx2",
 };
 const ZIP = new Set([".html", ".js", ".css", ".svg", ".json", ".gltf", ".wasm", ".glb"]);
 
