@@ -2861,7 +2861,16 @@ function fpArm(curl,tc,left){const F=fpMats(),o=new V.Group(),inner=new V.Group(
  const fa=add(inner,cyl(1.05,.88,3.4,14),F.sk,0,-.05,2.6);fa.rotation.x=Math.PI/2;
  const sl=add(inner,cyl(1.55,1.35,11,16),F.cl,0,-.1,9.4);sl.rotation.x=Math.PI/2;
  const cu=add(inner,cyl(1.42,1.42,1.1,16),F.cuff,0,-.1,4.1);cu.rotation.x=Math.PI/2;
- o.traverse(m=>{m.castShadow=false;m.__nm=true});return o}
+ o.traverse(m=>{m.castShadow=false;m.__nm=true;if(m.isMesh)m.__fpo=1});FPARMS.push({o,inner});if(FPAON)FPAON=null;return o}
+// 2.0: 1인칭 팔을 사실적인 모델의 팔(장갑 낀 손 + 위장복 소매)로 바꿔요. 화질 '낮음'·중세는 원래 팔
+var FPARMS=[],FPAON=null,FPAHEX='';
+function fpArmSync(){const Ch=window.LZ3D&&LZ3D.chars;if(!Ch||!Ch.fpArm)return;const want=!!Ch.state.enabled&&era!=='mid';if(want&&!Ch.ready()){Ch.load();return}
+ const hex=(typeof rgTop==='function'&&rgTop())||(C.look&&C.look.cloth)||'#59603f',on=want&&Ch.ready();if(on===FPAON&&hex===FPAHEX)return;FPAON=on;FPAHEX=hex;const parts=on?Ch.fpArm():null;
+ for(const A of FPARMS){A.o.traverse(m=>{if(m.__fpo)m.visible=!on});if(!on){if(A.gl)A.gl.visible=false;continue}
+  if(!A.gl){A.gl=new V.Group();for(const p of parts){const ms=new V.Mesh(p.geo,p.mat);ms.__src=p.mat;ms.__body=p.body;A.gl.add(ms)}
+   const sl=new V.Mesh(cyl(1.75,1.55,7,16),new V.MeshStandardMaterial({roughness:.9}));sl.rotation.x=Math.PI/2;sl.position.set(0,-.1,Ch.FP.reach+2.6);sl.__sleeve=1;A.gl.add(sl);
+   A.gl.traverse(m=>{m.castShadow=false;m.__nm=true});A.inner.add(A.gl)}
+  A.gl.visible=true;for(const ms of A.gl.children){if(ms.__body)ms.material=Ch.clothMat(ms.__src,hex);if(ms.__sleeve)ms.material.color.set(hex).convertSRGBToLinear().multiplyScalar(.7)}}}
 // 총마다 오른손(손잡이)·왼손(총열 밑) 자리 [x,y,z,기울기]
 var FPGRIP={p:[[.95,-2.3,.2,-.25],null],u:[[.95,-2.5,-.9,-.3],[-9]],r:[[.95,-2.3,-.2,-.3],[-10]],m:[[.95,-2.5,-.1,-.35],[-10]],k:[[.95,-2.5,-.1,-.35],[-10.5]],d:[[.95,-2.6,.2,-.25],null],s:[[.95,-1.4,1.7,-.4],[-8]],g:[[.95,-2.5,-.1,-.3],[-9.5]],n:[[.95,-2.4,1.3,-.2],[-8]]};
 function fpHands(u,k){const G=FPGRIP[k]||[[.95,-2.4,0,-.3],[-10]],r=fpArm(.9,.55,false);
@@ -2903,7 +2912,7 @@ function humAnim(o,sp,opt){if(window.LZ3D&&LZ3D.chars){if(era==='mid'){if(o.__gl
 function humWalk(o,x,y,opt){const d=o.userData,now=performance.now(),pdt=d.wt?(now-d.wt)/1000:0;d.wt=now;const m=Math.hypot(x-o.position.x,y-o.position.z);return humAnim(o,pdt>0?m/Math.max(.008,pdt):0,opt)}
 function humFace(o,look,ha,expr){if(!o.face||!look)return;const near=Math.hypot(o.position.x-cam.position.x,o.position.z-cam.position.z)<320;o.__expr=expr||look.face;const k=(expr||look.face||'calm')+(!o.eyes&&ha&&ha.blink&&near&&expr!=='dead'?':b':'');if(o.__fk!==k){o.__fk=k;o.face.material.map=faceTex(k,look)}}
 // soldier()가 만든 뒤 머리를 한 묶음으로 (고개를 돌리고 끄덕일 수 있게)
-function humRig(u,L,sk){const H=new V.Group();H.position.set(0,34.6,0);u.add(H);u.head=H;for(const m of[...u.children])if(m!==H&&m.isMesh&&m.position.y>=35.2){u.remove(m);m.position.y-=34.6;H.add(m)}if(L&&sk)humEyes(u,L,sk);return u}
+function humRig(u,L,sk){const H=new V.Group();H.position.set(0,34.6,0);u.add(H);u.head=H;for(const m of[...u.children])if(m!==H&&m.isMesh&&m.position.y>=35.2){u.remove(m);m.position.y-=34.6;H.add(m)}if(u.hatG&&u.hatG.parent===u){u.remove(u.hatG);u.hatG.position.y-=34.6;H.add(u.hatG)}if(L&&sk)humEyes(u,L,sk);return u}
 // ---------- 💵 돈: 라스트존 은행권(지폐)과 동전 ----------
 var CASHD=[[50000,'#e7c35a','#7a5a12','오만'],[10000,'#8cc07a','#2f5a24','만'],[5000,'#e59a6a','#7a3a1a','오천'],[1000,'#86a6d8','#22406e','천']],COIND=[[500,'#d9dadc'],[100,'#d0d2d4'],[50,'#cfd1d3'],[10,'#c98a4a']];
 function cashCv(v){if(CASHT['c'+v])return CASHT['c'+v];const c=document.createElement('canvas');c.width=512;c.height=240;const x=c.getContext('2d'),D=CASHD.find(d=>d[0]===v);
@@ -5300,7 +5309,7 @@ function k2Apply(){const t=k2Tier(),key=t?t[1]:'';GUNS.k[0]=t?t[1]:'K2 소총';i
 function k2Fx(dt){K2S.t+=dt;if(T>(K2S.chk||0)){K2S.chk=T+1;try{k2Apply()}catch(e){}}if(!K2S.mats.length||me?.gun!=='k')return;const t=K2S.t;for(const m of K2S.mats){if(m.userData.rb){m.emissive.setHSL((t*.25)%1,1,.5);m.color.setHSL((t*.25+.5)%1,.6,.75)}else if(m.userData.pulse)m.emissiveIntensity=.3+Math.sin(t*5)*.18}
  const tr=k2Tier();if(tr&&tr[0]>=40&&R()<dt*6&&guns.k.visible){const p=new V.Vector3();guns.k.flash.getWorldPosition(p);try{smoke(p,{c:tr[0]===50?'#ffb347':'#ff3a5a',a:.5,L:.6,r:1.2,g:3,vy:6,sp:4})}catch(e){}}}
 function humStep(dt){try{perf2Step(dt)}catch(e){}try{vxStep(dt)}catch(e){console.error(e)}try{k2Fx(dt)}catch(e){}try{seaGnd()}catch(e){}if(T>(NJ.bgT||0)){NJ.bgT=T+1;bigGift()}try{rgStep(dt)}catch(e){console.error(e)}try{njStep(dt)}catch(e){console.error(e)}try{ckStep(dt)}catch(e){console.error(e)}if(mode)atmBuild();try{detStep(dt)}catch(e){console.error(e)}try{fx3Step(dt)}catch(e){console.error(e)}gfxInit();bqScan(dt);if(sc.environment!==(ATM&&ATM.n>.5?ENVN:ENVD)&&ENVD&&!(typeof BRON!=='undefined'&&BRON))sc.environment=ATM&&ATM.n>.5?ENVN:ENVD;
- fpMats();fpDoorStep(dt);cashStep(dt);stepFoot(dt);ambStep(dt);try{stepNpc(dt);sndEnvStep(dt);sndListen()}catch(e){}}
+ fpMats();fpDoorStep(dt);cashStep(dt);stepFoot(dt);ambStep(dt);try{stepNpc(dt);sndEnvStep(dt);sndListen();fpArmSync()}catch(e){}}
 
 // ===== 넓어진 바깥 땅 (모든 모드): 넓이 10배 · 아파트 단지·주택가·숲 =====
 // 네온 시티 보스 구조물: 동·서·남·북 끝
@@ -5361,12 +5370,14 @@ function soldier(f){const L=f.look=fixLook(f.look||randomLook()),u=new V.Group()
  u.face=add(u,headGeo(),new V.MeshStandardMaterial({map:faceTex(L.face,L),roughness:.6}),0,37.4,0);u.face.scale.set(1.08,1.16,.94);
  add(u,ball(.34,10),skinM,2.72,36.15,0).scale.set(1,1.5,.75);
  for(const z of[-2.6,2.6])add(u,ball(.6,10),skinM,0,37.1,z).scale.set(.55,1.3,.6);
- const cap=(r,th,mat,x,y)=>{const m=add(u,new V.SphereGeometry(r,28,12,0,6.283,0,th),mat,x,y,0);m.scale.set(1.08,1.16,.96);return m};
+ // 2.0: 모자·가방은 묶음(HG·BG)에 넣어요 → 사실적인 모델을 쓸 때 머리·등뼈를 따라가게 (characters.js)
+ const HG=new V.Group(),BG=new V.Group();HG.position.y=37.4;BG.position.y=27.4;u.add(HG,BG);u.hatG=HG;u.bagG=BG;u.userData.cloth=L.cloth;u.userData.hat=L.hat;
+ const cap=(r,th,mat,x,y)=>{const m=add(HG,new V.SphereGeometry(r,28,12,0,6.283,0,th),mat,x,y-37.4,0);m.scale.set(1.08,1.16,.96);return m};
  if(L.hat==='none'||L.hat==='crown')add(u,hairGeo(L),hairM,-.3,37.5,0);
- if(L.hat==='helmet'){cap(3.25,1.45,vest,-.15,37.6);add(u,cyl(3.45,3.45,.4,28),vest,-.15,38.05,0).scale.set(1.08,1,1)}
- if(L.hat==='cap'){const m=M('#b5392e');cap(2.95,1.3,m,-.1,37.55);add(u,box(2.8,.25,3.6),M('#8f2a22'),3.3,38.35,0).rotation.z=-.12}
- if(L.hat==='crown'){const m=M('#f0b92a',{metalness:.6,roughness:.3});add(u,cyl(2.4,2.4,1.3,20),m,-.2,40.3,0);for(let i=0;i<5;i++)add(u,cyl(0,.55,1.4,8),m,-.2+Math.cos(i*1.257)*2.1,41.6,Math.sin(i*1.257)*2.1)}
- if(L.item==='bag'){add(u,box(3,7.5,6),M('#6b4a2a'),-3.9,27.4,0);for(const z of[-2.4,2.4])add(u,box(4.6,.6,.8),M('#4e3520'),-.6,31.6,z)}
+ if(L.hat==='helmet'){cap(3.25,1.45,vest,-.15,37.6);add(HG,cyl(3.45,3.45,.4,28),vest,-.15,.65,0).scale.set(1.08,1,1)}
+ if(L.hat==='cap'){const m=M('#b5392e');cap(2.95,1.3,m,-.1,37.55);add(HG,box(2.8,.25,3.6),M('#8f2a22'),3.3,.95,0).rotation.z=-.12}
+ if(L.hat==='crown'){const m=M('#f0b92a',{metalness:.6,roughness:.3});add(HG,cyl(2.4,2.4,1.3,20),m,-.2,2.9,0);for(let i=0;i<5;i++)add(HG,cyl(0,.55,1.4,8),m,-.2+Math.cos(i*1.257)*2.1,4.2,Math.sin(i*1.257)*2.1)}
+ if(L.item==='bag'){add(BG,box(3,7.5,6),M('#6b4a2a'),-3.9,0,0);for(const z of[-2.4,2.4])add(BG,box(4.6,.6,.8),M('#4e3520'),-.6,4.2,z)}
  // 팔: 어깨-팔꿈치-손이 총을 잡고 있어요
  const A=new V.Group(),I=new V.Group();u.add(A,I);u.arm=A;u.idle=I;I.visible=false;
  for(const[sh,el,hd]of[[[.2,31,4.4],[1.4,25.6,4.6],[4,27.3,2.35]],[[.2,31,-4.4],[4,26.2,-3.9],[9.4,27.6,.55]]]){

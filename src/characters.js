@@ -18,7 +18,7 @@ const HEIGHT = 41;              // 게임 병사 키 (발 0 ~ 머리 꼭대기)
 const SRC_HEIGHT = 178;         // 모델 키 (cm)
 const SCALE = HEIGHT / SRC_HEIGHT;
 const UPPER = /Spine|Neck|Head|Shoulder|Arm|Hand/; // 상체 뼈
-const MAX_ACTIVE = 24;
+const MAX_ACTIVE = 32;
 export const GRIP = { x: -2, y: -0.8, z: 0 };          // 동시에 모델을 쓰는 병사 수 상한 (넘으면 원래 몸 사용)
 
 let gltf = null, loading = null, failed = false;
@@ -50,18 +50,82 @@ export function load() {
   return loading;
 }
 
+// 자리 반납: 화면에서 빠진 병사(죽어서 치운 적 등)의 모델 자리를 돌려받고,
+// 그래도 꽉 차면 새 병사보다 확실히 먼 병사(쓰러진 병사 먼저)에게서 넘겨받아요.
+function inScene(o) { while (o) { if (o.isScene) return true; o = o.parent; } return false; }
+function distOf(o) { const c = state.cam; if (!c) return 0; o.updateWorldMatrix(true, false); const e = o.matrixWorld.elements; return Math.hypot(e[12] - c.x, e[14] - c.z); }
+let lastFree = 0;
+function free(u) {
+  for (const o of [...active]) if (!inScene(o)) detach(o);
+  if (active.size < MAX_ACTIVE) return true;
+  const now = performance.now();
+  // 1) 쓰러진 지 2.5초 넘은 시체: 가장 먼 것부터 자리를 내주고 사라져요 (원래 몸으로 바뀌어 보이지 않게)
+  let corpse = null, cd = -1;
+  for (const o of active) { const g = o.__gl; if (g.dead && now - g.deadAt > 2500) { const d = distOf(o); if (d > cd) { cd = d; corpse = o; } } }
+  if (corpse) { detach(corpse); corpse.visible = false; corpse.__glGone = 1; return true; }
+  if (now - lastFree < 250) return false; // 산 병사끼리 넘겨받기는 0.25초에 한 번만 (자리를 계속 주고받지 않게)
+  lastFree = now;
+  // 2) 살아 있는 병사끼리는 새 병사보다 확실히 먼 병사에게서 넘겨받아요
+  const du = distOf(u);
+  let worst = null, wd = -1;
+  for (const o of active) { if (o.__gl.dead) continue; const d = distOf(o); if (d > wd) { wd = d; worst = o; } }
+  if (!worst || wd < du + 150) return false;
+  detach(worst); return true;
+}
+
+// ---------- 옷 색: 위장복(Ch15_body) 재질에 꾸미기 옷 색·팀 색을 곱해요 ----------
+const tints = new Map();
+export function clothMat(src, hex) {
+  if (!hex) return src;
+  const key = src.uuid + hex; let m = tints.get(key);
+  if (!m) {
+    m = src.clone(); const c = new T.Color(hex).convertSRGBToLinear();
+    // 회색 위장 무늬 × 옷 색 (무늬가 남도록 살짝 밝게)
+    m.color.setRGB(Math.min(1.6, .12 + c.r * 1.9), Math.min(1.6, .12 + c.g * 1.9), Math.min(1.6, .12 + c.b * 1.9));
+    tints.set(key, m);
+  }
+  return m;
+}
+function tint(model, hex) { model.traverse(o => { if (o.isMesh && o.material && o.material.name === 'Ch15_body') o.material = clothMat(o.material, hex); }); }
+
+// ---------- 모자·가방: 원래 병사의 모자(hatG)·가방(bagG)을 모델의 머리·등뼈에 붙여요 ----------
+const _qa = new T.Quaternion(), _qb = new T.Quaternion(), _pa = new T.Vector3();
+function boneInU(u, bone, pos, quat) {
+  u.updateWorldMatrix(true, false); bone.updateWorldMatrix(true, false);
+  _m.copy(u.matrixWorld).invert();
+  pos.setFromMatrixPosition(bone.matrixWorld).applyMatrix4(_m);
+  if (quat) { u.getWorldQuaternion(_qa).invert(); bone.getWorldQuaternion(quat); quat.premultiply(_qa); }
+}
+function pinPrep(u, g, grp, bone, center, lift) {
+  if (!grp || !bone) return null;
+  const P = { grp, bone, parent: grp.parent, pos: grp.position.clone(), quat: grp.quaternion.clone(), off: new T.Vector3(), qb: new T.Quaternion(), lift };
+  const p = new T.Vector3(); boneInU(u, bone, p, P.qb);
+  P.off.set(0, center, 0).sub(p).applyQuaternion(P.qb.clone().invert()); // 뼈 기준 자리
+  u.add(grp); grp.position.set(0, center, 0); grp.quaternion.identity();
+  return P;
+}
+function pinFit(u, P) {
+  if (!P) return;
+  boneInU(u, P.bone, _pa, _qb);
+  P.grp.position.copy(P.off).applyQuaternion(_qb).add(_pa); P.grp.position.y += P.lift;
+  P.grp.quaternion.copy(_qb).multiply(_qa.copy(P.qb).invert());
+}
+function pinUndo(P) { if (!P) return; P.parent.add(P.grp); P.grp.position.copy(P.pos); P.grp.quaternion.copy(P.quat); P.grp.visible = true; }
+
 function attach(u) {
   if (!gltf && !failed) { load(); return false; } // 처음 필요할 때 받아요 (화질 '낮음'이면 받지 않음)
-  if (!gltf || failed || u.__gl || u.__glNo || active.size >= MAX_ACTIVE) return false;
+  if (!gltf || failed || u.__gl || u.__glNo) return false;
+  if (active.size >= MAX_ACTIVE && !free(u)) return false;
   const model = SkeletonUtils.clone(gltf.scene);
   model.scale.setScalar(SCALE);
   model.rotation.y = Math.PI / 2; // 모델은 +z, 게임 병사는 +x 를 봐요
   // 원래 몸 메시 숨기기 (총·섬광·스프라이트는 남김)
   const keep = new Set();
-  for (const k of ['rifle', 'blade', 'flash']) if (u[k]) u[k].traverse(o => keep.add(o));
+  for (const k of ['rifle', 'blade', 'flash', 'hatG', 'bagG']) if (u[k]) u[k].traverse(o => keep.add(o));
   const hidden = [];
   u.traverse(o => { if (o.isMesh && !o.isSprite && !keep.has(o) && o.visible) { o.visible = false; hidden.push(o); } });
   u.add(model);
+  tint(model, u.userData && u.userData.cloth);
   const mixer = new T.AnimationMixer(model);
   const A = {};
   for (const n of ['idle', 'walk', 'run']) if (clips[n]) { A[n] = mixer.clipAction(clips[n]); A[n].play(); A[n].setEffectiveWeight(n === 'idle' ? 1 : 0); }
@@ -78,7 +142,11 @@ function attach(u) {
     for (const c of kids) { holder.add(c); c.position.set(GRIP.x, GRIP.y, GRIP.z); }
     u.rifle.__lzHolder = holder;
   }
-  u.__gl = { model, mixer, A, hidden, rh, lh, holder, t: performance.now(), sp: 0, dead: false };
+  model.updateMatrixWorld(true);
+  const head = model.getObjectByName('mixamorigHead'), sp2 = model.getObjectByName('mixamorigSpine2');
+  const hat = pinPrep(u, null, u.hatG, head, 37.4, 1.0), bag = pinPrep(u, null, u.bagG, sp2, 27.4, 0);
+  if (hat && u.userData && u.userData.hat === 'helmet') u.hatG.visible = false; // 모델이 이미 헬멧을 써요
+  u.__gl = { model, mixer, A, hidden, rh, lh, holder, hat, bag, t: performance.now(), sp: 0, dead: false };
   active.add(u); state.count = active.size;
   return true;
 }
@@ -87,7 +155,8 @@ export function detach(u) {
   const g = u.__gl; if (!g) return;
   u.remove(g.model); for (const o of g.hidden) o.visible = true;
   if (g.holder && u.rifle) { for (const c of [...g.holder.children]) { u.rifle.add(c); } u.remove(g.holder); }
-  g.mixer.stopAllAction(); u.__gl = null; active.delete(u); state.count = active.size;
+  pinUndo(g.hat); pinUndo(g.bag);
+  g.mixer.stopAllAction(); g.mixer.uncacheRoot(g.model); u.__gl = null; active.delete(u); state.count = active.size;
 }
 
 function dtOf(g) { const now = performance.now(), dt = Math.min(0.25, (now - g.t) / 1000); g.t = now; return dt; }
@@ -118,6 +187,7 @@ function fitGun(u, g) {
 
 // humAnim(o, sp, opt) 에서 불러요. true 를 돌려주면 원래 관절 애니메이션을 건너뛰어요.
 export function anim(u, sp, opt) {
+  if (u.__glGone) { u.__glGone = 0; u.visible = true; } // 다시 살아난 경우 (부활·재사용)
   if (!state.enabled) { if (u.__gl) detach(u); return false; }
   if (!u.__gl && !attach(u)) return false;
   const g = u.__gl;
@@ -134,20 +204,71 @@ export function anim(u, sp, opt) {
   g.A.walk && (g.A.walk.setEffectiveWeight(wWalk), g.A.walk.setEffectiveTimeScale(Math.max(0.6, Math.min(1.6, s / 25))));
   g.A.run && (g.A.run.setEffectiveWeight(wRun), g.A.run.setEffectiveTimeScale(Math.max(0.8, Math.min(1.4, s / 60))));
   g.mixer.update(dt);
-  fitGun(u, g);
+  fitGun(u, g); pinFit(u, g.hat); pinFit(u, g.bag);
   return true;
 }
 
 // humDeath(o, ft) 에서 불러요.
 export function death(u) {
+  if (u.__glGone) { u.visible = false; return true; } // 자리를 내주고 치운 시체
   const g = u.__gl; if (!g) return false;
   const dt = dtOf(g);
   if (!g.dead) {
-    g.dead = true;
+    g.dead = true; g.deadAt = performance.now();
     for (const n of ['idle', 'walk', 'run', 'aimU']) g.A[n] && g.A[n].stop();
     g.A.death && g.A.death.reset().play();
   }
   g.mixer.update(dt);
-  fitGun(u, g);
+  fitGun(u, g); pinFit(u, g.hat); pinFit(u, g.bag);
   return true;
 }
+
+// ---------- 1인칭 팔: 모델의 오른쪽 아래팔·장갑 낀 손을 조준 자세 그대로 잘라 내요 ----------
+// game.js 의 fpArm() 좌표계에 맞춰요: 손목이 원점 근처, 손가락은 -z, 팔은 +z (화면으로 보며 맞춤).
+// (왼팔은 fpArm 이 x 를 뒤집어서 같은 모양을 거울처럼 써요)
+let fpParts = null;
+export const FP = { len: 5.6, wrist: 0.8, reach: 9.5 }; // 손 길이(손목~가운데 손끝), 손목 자리, 팔 길이(게임 단위)
+export function fpArm() {
+  if (!gltf) return null;
+  if (fpParts) return fpParts;
+  const sc = SkeletonUtils.clone(gltf.scene);
+  sc.updateMatrixWorld(true);
+  const W0 = n => new T.Vector3().setFromMatrixPosition(sc.getObjectByName('mixamorig' + n).matrixWorld);
+  const handLen = W0('RightHand').distanceTo(W0('RightHandMiddle4')); // 손가락을 편 기본 자세에서 길이를 재요
+  if (clips.aimU) { const mx = new T.AnimationMixer(sc); mx.clipAction(clips.aimU).play(); mx.update(0.2); }
+  sc.updateMatrixWorld(true);
+  const B = n => sc.getObjectByName('mixamorig' + n), W = (o, v = new T.Vector3()) => v.setFromMatrixPosition(o.matrixWorld);
+  const o = W(B('RightHand')), mid = W(B('RightHandMiddle1')), tip = W(B('RightHandMiddle4')), ix = W(B('RightHandIndex1')), pk = W(B('RightHandPinky1'));
+  const el = W(B('RightForeArm'));
+  const zf = el.clone().sub(o).normalize();                     // 손목 → 팔꿈치 방향 → +z (원래 1인칭 팔처럼 곧게)
+  const sx = pk.clone().sub(ix); sx.sub(zf.clone().multiplyScalar(sx.dot(zf))).normalize(); // 새끼 쪽 → +x
+  const yf = new T.Vector3().crossVectors(zf, sx);              // 오른손 좌표계
+  const k = FP.len / handLen;
+  const toFp = (p, out) => { const d = p.clone().sub(o); return out.set(-d.dot(sx) * k, -d.dot(yf) * k, d.dot(zf) * k + FP.wrist); }; // x·y 를 뒤집어 원래 1인칭 손과 같은 방향(손등 위)
+  const parts = [], v = new T.Vector3(), q = new T.Vector3();
+  sc.traverse(m => {
+    if (!m.isSkinnedMesh) return;
+    const want = new Set(m.skeleton.bones.map((b, i) => /RightForeArm|RightHand/.test(b.name) ? i : -1).filter(i => i >= 0));
+    const g = m.geometry, P = g.attributes.position, UV = g.attributes.uv, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, I = g.index;
+    const ok = new Uint8Array(P.count), out = new Float32Array(P.count * 3);
+    for (let i = 0; i < P.count; i++) {
+      let w = 0; for (let j = 0; j < 4; j++) if (want.has(SI.getComponent(i, j))) w += SW.getComponent(i, j);
+      if (w < 0.5) continue;
+      m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld); toFp(v, q);
+      if (q.z > FP.reach) continue; // 팔꿈치 근처까지만
+      ok[i] = 1; out.set([q.x, q.y, q.z], i * 3);
+    }
+    const map = new Map(), pos = [], uv = [], idx = [];
+    const add = i => { let n = map.get(i); if (n === undefined) { n = map.size; map.set(i, n); pos.push(out[i * 3], out[i * 3 + 1], out[i * 3 + 2]); uv.push(UV.getX(i), UV.getY(i)); } return n; };
+    for (let t = 0; t < I.count; t += 3) { const a = I.getX(t), b = I.getX(t + 1), c = I.getX(t + 2); if (ok[a] && ok[b] && ok[c]) idx.push(add(a), add(b), add(c)); }
+    if (!idx.length) return;
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx); geo.computeVertexNormals();
+    const mat = m.material.clone(); mat.envMapIntensity = 0.6;
+    parts.push({ geo, mat, body: m.material.name === 'Ch15_body' });
+  });
+  fpParts = parts;
+  return parts;
+}
+export const ready = () => !!gltf;
