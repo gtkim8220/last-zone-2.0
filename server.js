@@ -49,10 +49,12 @@ function load(file, cb) {
 }
 
 const server = http.createServer((req, res) => {
-  const url = new URL(req.url, "http://x");
+  let url;
+  try { url = new URL(req.url, "http://x"); } catch { res.writeHead(400); return res.end(); }
   if (url.pathname === "/healthz") { res.writeHead(200, { "content-type": "text/plain" }); return res.end("ok"); }
   let file;
   try { file = path.normalize(path.join(PUBLIC, decodeURIComponent(url.pathname))); } catch { res.writeHead(400); return res.end(); }
+  if (file.includes("\0")) { res.writeHead(400); return res.end(); } // 널 문자(%00)가 든 주소는 파일을 읽을 때 예외가 나 서버가 꺼져요
   if (file !== PUBLIC && !file.startsWith(PUBLIC + path.sep)) { res.writeHead(403); return res.end(); }
   if (url.pathname.endsWith("/")) file = path.join(file, "index.html");
   load(file, (err, e) => {
@@ -83,6 +85,7 @@ function broadcast(msg, except) {
 
 const wss = new WebSocketServer({ server, path: "/ws", maxPayload: MAX_MSG });
 wss.on("connection", (ws) => {
+  ws.on("error", () => {}); // 가득 차서 거절한 접속의 오류도 받아야 서버가 꺼지지 않아요
   if (peers.size >= MAX_PLAYERS) { ws.send(JSON.stringify({ t: "full" })); return ws.close(); }
   const id = crypto.randomBytes(6).toString("hex");
   const me = { ws, alive: true, presence: {} };
@@ -103,7 +106,6 @@ wss.on("connection", (ws) => {
     broadcast({ t: "p", id, p: m.p }, id);
   });
   ws.on("close", () => { peers.delete(id); broadcast({ t: "leave", id }); });
-  ws.on("error", () => {});
 });
 
 // 끊긴 연결 정리
